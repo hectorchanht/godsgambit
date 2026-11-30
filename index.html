@@ -1,0 +1,1231 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>玉降天弈</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Serif+TC:wght@600;900&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Sans+KR:wght@400;700&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet" />
+    <style>
+      :root{
+        --bg:#e9e4d8; --panel:#f7f3ea; --ink:#23201a; --ink2:#5c564a;
+        --bronze:#8a6b34; --bronze2:#b08d4a; --jade:#1f7a5c; --jade-d:#14503c;
+        --board:#2b2f2a; --tile:#3a4038; --tile2:#343a33; --line:#20241f;
+        --move:#3d7ea6; --atk:#c0453a; --gold:#d9a441;
+        --el-metal:#c9a227; --el-wood:#4d9b57; --el-water:#3d7ea6; --el-fire:#c9502e; --el-earth:#9a7b4f;
+        --danger:#b3372c;
+      }
+      @media (prefers-color-scheme: dark){
+        :root{ --bg:#16181a; --panel:#212428; --ink:#ece7da; --ink2:#a89f8d; --bronze:#c2a05e; --bronze2:#d9b878; }
+      }
+      *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+      html,body{margin:0;padding:0;height:100%;}
+      body{background:var(--bg); color:var(--ink); font-family:"Noto Sans TC","Noto Sans JP","Noto Sans KR",system-ui,sans-serif;
+        height:100dvh; overflow:hidden; padding:8px 10px calc(8px + env(safe-area-inset-bottom)); display:flex; flex-direction:column;}
+      .wrap{max-width:560px; width:100%; margin:0 auto; flex:1; display:flex; flex-direction:column; min-height:0;}
+      button{font-family:inherit; cursor:pointer;}
+      .num{font-family:"DotGothic16","Noto Sans TC",monospace; letter-spacing:.02em;}
+      /* header */
+      .head{display:flex; align-items:center; gap:8px;}
+      h1{font-family:"Noto Serif TC",serif; font-weight:900; font-size:21px; margin:0; letter-spacing:.12em; white-space:nowrap;}
+      .sub{color:var(--ink2); font-size:11.5px; margin:2px 0 6px; line-height:1.5;}
+      .toolsrow{display:flex; gap:5px; margin-bottom:6px;}
+      .toolsrow .toolbtn{flex:1;}
+      .langbar{margin-left:auto; display:flex; gap:4px; flex:none;}
+      .langbar button{min-height:36px; min-width:40px; padding:4px 8px; border-radius:8px; border:1.5px solid var(--bronze); background:var(--panel); color:var(--ink); font-weight:700; font-size:13px;}
+      .langbar button.on{background:var(--jade-d); border-color:var(--jade-d); color:#fff;}
+      /* pills */
+      .pill{display:inline-flex; align-items:center; gap:4px; background:var(--ink); color:var(--bg); border-radius:999px; padding:2px 9px; font-size:12.5px; font-weight:700; line-height:1.55; white-space:nowrap;}
+      .pill.light{background:var(--panel); color:var(--ink); border:1.5px solid var(--bronze);}
+      .pill.jade{background:var(--jade); color:#fff;}
+      .pill.red{background:var(--danger); color:#fff;}
+      .pill.gold{background:var(--gold); color:#241a05;}
+      .el{display:inline-flex; align-items:center; justify-content:center; width:21px; height:21px; border-radius:50%; color:#fff; font-family:"Noto Serif TC",serif; font-weight:900; font-size:12.5px; flex:none;}
+      .el-金{background:var(--el-metal);} .el-木{background:var(--el-wood);} .el-水{background:var(--el-water);} .el-火{background:var(--el-fire);} .el-土{background:var(--el-earth);}
+      .topbar{display:flex; flex-wrap:nowrap; gap:5px; align-items:center; margin-bottom:5px;}
+      .topbar .spacer{flex:1;}
+      #mapName{overflow:hidden; text-overflow:ellipsis; min-width:0;}
+      .toolbtn{min-height:36px; padding:4px 10px; border-radius:8px; border:1.5px solid var(--bronze); background:var(--panel); color:var(--ink); font-weight:700; font-size:12.5px; white-space:nowrap;}
+      /* squad strip */
+      .squad{display:grid; grid-template-columns:repeat(4,1fr); gap:5px; margin-bottom:6px;}
+      .sq{background:var(--panel); border:1.5px solid var(--bronze); border-radius:9px; padding:4px 4px 5px; text-align:center; min-width:0;}
+      .sq.dead{opacity:.38; filter:grayscale(1);}
+      .sq.acted{opacity:.55;}
+      .sq .nm{font-family:"Noto Serif TC",serif; font-weight:900; font-size:11.5px; white-space:nowrap; overflow:hidden;}
+      .sq .nm .el{width:16px; height:16px; font-size:10px;}
+      .sq .hpbar{height:5px; background:#0003; border-radius:99px; margin:4px 0; overflow:hidden;}
+      .sq .hpbar i{display:block; height:100%; background:var(--jade); border-radius:99px; transition:width .35s ease;}
+      .sq.low .hpbar i{background:var(--danger);}
+      .minipills{display:flex; flex-wrap:wrap; gap:3px; justify-content:center;}
+      .mpill{display:inline-flex; gap:2px; background:var(--ink); color:var(--bg); border-radius:999px; padding:0 6px; font-size:10px; font-weight:700; line-height:1.7; white-space:nowrap;}
+      .mpill .num{font-size:10.5px;}
+      /* board */
+      .boardzone{flex:1; display:flex; align-items:center; justify-content:center; min-height:0;}
+      .boardwrap{position:relative; background:var(--board); border:3px solid var(--bronze); border-radius:14px; padding:5px; box-shadow:0 6px 0 #00000022;
+        width:min(100%, calc((100dvh - 448px) * 1.3333)); min-width:228px;}
+      .board{display:grid; grid-template-columns:repeat(8,1fr); gap:3px; position:relative;}
+      .board.shake{animation:shk .18s linear;}
+      @keyframes shk{0%{transform:translate(0,0)}25%{transform:translate(-4px,2px)}50%{transform:translate(4px,-2px)}75%{transform:translate(-3px,-1px)}100%{transform:translate(0,0)}}
+      .tile{position:relative; aspect-ratio:1/1; background:var(--tile); border-radius:6px; border:1px solid var(--line); display:flex; align-items:center; justify-content:center; padding:0; min-height:0; width:100%;}
+      .tile.alt{background:var(--tile2);}
+      .tile.forest{background:#33503a;} .tile.rock{background:#55504a;} .tile.water{background:#274b63;}
+      .tile .terr{position:absolute; top:1px; left:3px; font-size:10px; color:#ffffffa8; font-family:"Noto Serif TC",serif;}
+      .tile.move{box-shadow:inset 0 0 0 3px var(--move); background:#3d5a74; cursor:pointer;}
+      .tile.atk{box-shadow:inset 0 0 0 3px var(--atk); cursor:pointer;}
+      .tile.sel{box-shadow:inset 0 0 0 3px var(--gold);}
+      .tile.threat{box-shadow:inset 0 0 0 2px #c0453a88;}
+      /* unit token + animation states */
+      .unit{position:relative; width:86%; aspect-ratio:1/1; border-radius:8px; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#fff; border:2px solid #00000055; box-shadow:0 2px 0 #00000066; pointer-events:none; will-change:transform,filter;}
+      .unit .face{font-family:"Noto Serif TC",serif; font-weight:900; font-size:clamp(14px,5vw,23px); line-height:1; text-shadow:0 2px 0 #00000070;}
+      .unit .uhp{width:82%; height:5px; background:#00000080; border-radius:99px; margin-top:3px; overflow:hidden;}
+      .unit .uhp i{display:block; height:100%; background:#7ee2a8; transition:width .3s ease;}
+      .unit.foe .uhp i{background:#ff9a8a;}
+      .unit.acted{filter:grayscale(.75); opacity:.6;}
+      .unit.boss{border-color:var(--gold); box-shadow:0 0 0 2px var(--gold), 0 2px 0 #000;}
+      .unit .st{position:absolute; top:-6px; right:-6px; font-size:9.5px; background:#111; border-radius:99px; padding:1px 5px; font-weight:900; z-index:3;}
+      .unit .st.burn{color:#ffb066; border:1px solid #ffb066;}
+      .unit .st.root{color:#9fe08a; border:1px solid #9fe08a;}
+      .unit.is-burn{animation:burnpulse 0.9s ease-in-out infinite;}
+      @keyframes burnpulse{0%,100%{box-shadow:0 0 0 0 #ff7a2e00, 0 2px 0 #0006}50%{box-shadow:0 0 0 3px #ff7a2e99, 0 2px 0 #0006}}
+      .unit.is-root{box-shadow:0 0 0 3px #4d9b57, 0 2px 0 #000;}
+      .unit .intent{position:absolute; bottom:-7px; left:50%; transform:translateX(-50%); font-size:9px; background:var(--danger); color:#fff; border-radius:99px; padding:0 5px; font-weight:900; white-space:nowrap; z-index:3;}
+      .side-ally{background:linear-gradient(180deg,#2e6f57,#1c4a39);}
+      .side-foe{background:linear-gradient(180deg,#7c3535,#522222);}
+      /* swing */
+      .unit.swing-r{animation:swr .22s ease-in-out;} .unit.swing-l{animation:swl .22s ease-in-out;}
+      .unit.swing-d{animation:swd .22s ease-in-out;} .unit.swing-u{animation:swu .22s ease-in-out;}
+      @keyframes swr{40%{transform:translateX(38%) rotate(7deg) scale(1.08);}100%{transform:none;}}
+      @keyframes swl{40%{transform:translateX(-38%) rotate(-7deg) scale(1.08);}100%{transform:none;}}
+      @keyframes swd{40%{transform:translateY(38%) rotate(5deg) scale(1.08);}100%{transform:none;}}
+      @keyframes swu{40%{transform:translateY(-38%) rotate(-5deg) scale(1.08);}100%{transform:none;}}
+      /* hit reaction: flash white + knockback + pain */
+      .unit.hit-r{animation:hitr .3s ease-out;} .unit.hit-l{animation:hitl .3s ease-out;}
+      .unit.hit-d{animation:hitd .3s ease-out;} .unit.hit-u{animation:hitu .3s ease-out;}
+      @keyframes hitr{0%{filter:brightness(3.2) saturate(.2);}35%{transform:translateX(30%); filter:brightness(2.4);}100%{transform:none; filter:none;}}
+      @keyframes hitl{0%{filter:brightness(3.2) saturate(.2);}35%{transform:translateX(-30%); filter:brightness(2.4);}100%{transform:none; filter:none;}}
+      @keyframes hitd{0%{filter:brightness(3.2) saturate(.2);}35%{transform:translateY(30%); filter:brightness(2.4);}100%{transform:none; filter:none;}}
+      @keyframes hitu{0%{filter:brightness(3.2) saturate(.2);}35%{transform:translateY(-30%); filter:brightness(2.4);}100%{transform:none; filter:none;}}
+      .unit .pain{position:absolute; top:-11px; left:-7px; font-family:"DotGothic16",sans-serif; font-size:13px; color:#ffdf6b; -webkit-text-stroke:1px #111; text-shadow:1.5px 1.5px 0 #111; z-index:4; animation:painp .45s ease-out forwards;}
+      @keyframes painp{0%{scale:.4; opacity:0;}30%{scale:1.3; opacity:1;}100%{scale:1; opacity:0; margin-top:-6px;}}
+      /* pop layer: damage, onomatopoeia, particles, ghosts, walker */
+      .poplayer{position:absolute; inset:5px; pointer-events:none; z-index:5;}
+      .dmgpop{position:absolute; transform:translate(-50%,-50%); background:#111; color:#fff; border:2px solid var(--gold); border-radius:999px; padding:2px 10px; font-weight:900; font-size:16px; animation:pop .8s ease-out forwards; white-space:nowrap; z-index:7;}
+      .dmgpop.strong{border-color:#ff7a4d; color:#ffd9a8;} .dmgpop.weak{border-color:#8ab6d9; color:#cfe6f7;}
+      @keyframes pop{0%{opacity:0; margin-top:8px; scale:.6}18%{opacity:1; scale:1.15}100%{opacity:0; margin-top:-26px; scale:1}}
+      .onom{position:absolute; transform:translate(-50%,-50%) rotate(-8deg); font-family:"DotGothic16",sans-serif; font-size:clamp(24px,8vw,40px); color:#fff; -webkit-text-stroke:2px #111; text-shadow:3px 3px 0 #111; animation:onom .7s ease-out forwards; white-space:nowrap; z-index:8;}
+      @keyframes onom{0%{opacity:0; scale:.4;}15%{opacity:1; scale:1.25;}30%{scale:1;}100%{opacity:0; scale:1.05; margin-top:-14px;}}
+      .ptcl{position:absolute; width:7px; height:7px; border-radius:2px; z-index:6; animation:ptcl .5s ease-out forwards;}
+      @keyframes ptcl{0%{opacity:1; transform:translate(0,0) rotate(0deg) scale(1);}100%{opacity:0; transform:translate(var(--dx),var(--dy)) rotate(160deg) scale(.4);}}
+      .ghost{position:absolute; z-index:6; animation:die .62s ease-in forwards;}
+      @keyframes die{0%{transform:none; opacity:1; filter:brightness(2.6);}30%{transform:rotate(24deg) translateY(6%); opacity:.95;}100%{transform:rotate(84deg) translateY(30%); opacity:0; filter:grayscale(1);}}
+      /* --- element signature FX --- */
+      .ptcl.blade{width:17px; height:3px; border-radius:2px; box-shadow:0 0 6px #ffe9a8;}
+      .ptcl.ember{border-radius:50%; box-shadow:0 0 8px #ff7a2e; animation-name:emberfly;}
+      @keyframes emberfly{0%{opacity:1; transform:translate(0,0) scale(1);}60%{opacity:1;}100%{opacity:0; transform:translate(var(--dx),var(--dy)) scale(.3);}}
+      .ptcl.drop{border-radius:50% 50% 50% 50%/60% 60% 40% 40%; box-shadow:0 0 5px #7cc4ee;}
+      .ptcl.leaf{border-radius:0 65% 0 65%; animation-name:leaffly;}
+      @keyframes leaffly{0%{opacity:1; transform:translate(0,0) rotate(0deg);}100%{opacity:0; transform:translate(var(--dx),var(--dy)) rotate(300deg);}}
+      .ptcl.rock{border-radius:2px; animation-name:rockfall;}
+      @keyframes rockfall{0%{opacity:1; transform:translate(0,-8px) rotate(0deg);}100%{opacity:0; transform:translate(var(--dx),var(--dy)) rotate(200deg);}}
+      .rippleFx{position:absolute; border:3px solid #fff; border-radius:50%; transform:translate(-50%,-50%); z-index:6; animation:ripfx .55s ease-out forwards;}
+      @keyframes ripfx{from{width:8px; height:8px; opacity:.95;}to{width:66px; height:66px; opacity:0;}}
+      .ringFx{position:absolute; border:2.5px solid #7cc4ee; border-radius:50%; transform:translate(-50%,-50%); z-index:6; animation:ripfx .6s ease-out forwards;}
+      .slashFx{position:absolute; width:56px; height:5px; border-radius:3px; background:linear-gradient(90deg,transparent,#fff6cf,#c9a227,transparent); transform:translate(-50%,-50%) rotate(-38deg); z-index:7; box-shadow:0 0 10px #ffe9a8; animation:slashfx .28s ease-out forwards;}
+      @keyframes slashfx{0%{opacity:0; scale:.4;}30%{opacity:1; scale:1.15;}100%{opacity:0; scale:1; margin-left:10px;}}
+      .proj{position:absolute; z-index:8; transform:translate(-50%,-50%); transition:left .18s ease-in, top .18s ease-in; pointer-events:none;}
+      .proj.metal{width:22px; height:4px; border-radius:2px; background:linear-gradient(90deg,#fff6cf,#c9a227); box-shadow:0 0 9px #ffe9a8;}
+      .proj.fire{width:15px; height:15px; border-radius:50%; background:radial-gradient(circle at 40% 40%,#ffe1a8,#ff7a2e 65%,#c93c12); box-shadow:0 0 14px #ff7a2e;}
+      .proj.water{width:13px; height:16px; border-radius:50% 50% 50% 50%/62% 62% 38% 38%; background:radial-gradient(circle at 40% 35%,#cfeeff,#3d7ea6); box-shadow:0 0 10px #7cc4ee;}
+      .proj.wood{width:15px; height:15px; border-radius:0 65% 0 65%; background:#5cb85c; box-shadow:0 0 8px #4d9b57; animation:leafspin .18s linear infinite;}
+      @keyframes leafspin{to{rotate:180deg;}}
+      .proj.earth{width:14px; height:12px; border-radius:3px; background:#9a7b4f; box-shadow:0 0 7px #c8a06a; animation:leafspin .18s linear infinite;}
+      .flameFx{position:absolute; width:16px; height:22px; border-radius:50% 50% 50% 50%/62% 62% 38% 38%; background:radial-gradient(circle at 50% 75%,#ffe1a8,#ff7a2e 60%,#c93c12); z-index:7; transform:translate(-50%,-100%); animation:flameup .7s ease-out forwards; box-shadow:0 0 12px #ff7a2e;}
+      @keyframes flameup{0%{opacity:0; margin-top:10px; scale:.5;}25%{opacity:1;}100%{opacity:0; margin-top:-26px; scale:1.15;}}
+      .vineFx{position:absolute; height:5px; border-radius:99px; background:repeating-linear-gradient(90deg,#3f7d3a 0 7px,#5cb85c 7px 14px); z-index:7; transform:translate(-50%,-50%) rotate(var(--rot)); box-shadow:0 1px 0 #0006; animation:vinein .55s ease-out forwards;}
+      @keyframes vinein{0%{opacity:0; width:0;}60%{opacity:1;}100%{opacity:0; width:var(--w);}}
+      .dustFx{position:absolute; border-radius:50%; background:#c8a06a99; z-index:6; transform:translate(-50%,-50%); animation:dustfx .55s ease-out forwards;}
+      @keyframes dustfx{from{width:10px; height:10px; opacity:.9;}to{width:52px; height:30px; opacity:0;}}
+      /* --- tile intro + banners --- */
+      .tile.intro{animation:tilein .38s ease-out both;}
+      @keyframes tilein{0%{transform:scale(.6); opacity:.2; filter:brightness(2);}100%{transform:scale(1); opacity:1; filter:none;}}
+      .boardBanner{position:absolute; left:50%; top:42%; transform:translate(-50%,-50%); z-index:20; pointer-events:none; background:#111d; color:#fff; border:2px solid var(--gold); border-radius:12px; padding:8px 20px; text-align:center; opacity:0; white-space:nowrap; max-width:94%;}
+      .boardBanner.show{animation:bannerin 1.15s ease-out forwards;}
+      .boardBanner .bb1{font-family:"Noto Serif TC",serif; font-weight:900; font-size:clamp(17px,5.4vw,24px); letter-spacing:.14em; display:block;}
+      .boardBanner .bb2{font-size:11.5px; color:#ffe9a8; display:block; margin-top:1px;}
+      @keyframes bannerin{0%{opacity:0; transform:translate(-50%,-50%) scale(.7);}14%{opacity:1; transform:translate(-50%,-50%) scale(1.06);}22%{transform:translate(-50%,-50%) scale(1);}78%{opacity:1;}100%{opacity:0; transform:translate(-50%,-58%) scale(1);}}
+      /* --- title screen --- */
+      .titleOv{background:radial-gradient(ellipse at 50% 32%, #2b2f2acc, #0d0f0ef5);}
+      .titleCard{text-align:center; max-width:440px; width:100%; color:#ece7da; padding:10px;}
+      .titleChars{display:flex; justify-content:center; gap:6px; margin:8px 0 2px;}
+      .titleChars span{font-family:"Noto Serif TC",serif; font-weight:900; font-size:clamp(38px,11vw,58px); color:#f3e9cf; text-shadow:0 3px 0 #8a6b34, 0 0 22px #d9a44155; display:inline-block; animation:chardrop .55s cubic-bezier(.2,1.6,.4,1) both;}
+      @keyframes chardrop{0%{transform:translateY(-46px) scale(1.3); opacity:0;}100%{transform:translateY(0) scale(1); opacity:1;}}
+      .titleRing{width:74px; height:74px; margin:0 auto; border:3px solid var(--gold); border-radius:50%; display:flex; align-items:center; justify-content:center; font-family:"Noto Serif TC",serif; font-size:30px; color:var(--gold); animation:ringpulse 1.6s ease-in-out infinite; position:relative;}
+      @keyframes ringpulse{0%,100%{box-shadow:0 0 0 0 #d9a44155;}50%{box-shadow:0 0 0 13px #d9a44100;}}
+      .stageRow{display:flex; gap:7px; justify-content:center; margin:13px 0 4px; flex-wrap:wrap;}
+      .stageBtn{min-height:42px; padding:6px 12px; border-radius:10px; border:2px solid #8a6b34; background:#212428; color:#ece7da; font-weight:900; font-size:13.5px;}
+      .stageBtn.on{border-color:var(--gold); background:#3a2f14; color:#ffe9a8; box-shadow:0 0 12px #d9a44166;}
+      .titleFade{animation:titlefade .6s ease-out both;}
+      @keyframes titlefade{from{opacity:0; transform:translateY(12px);}to{opacity:1; transform:none;}}
+      /* --- victory ceremony --- */
+      .cerItem{opacity:0; animation:cerin .45s cubic-bezier(.2,1.5,.4,1) forwards; display:flex; align-items:center; justify-content:space-between; gap:10px; background:#00000010; border:1.5px solid var(--bronze); border-radius:11px; padding:8px 13px; margin:7px auto; max-width:330px; font-weight:900; font-size:15px;}
+      @keyframes cerin{0%{opacity:0; transform:translateY(16px) scale(.8);}100%{opacity:1; transform:none;}}
+      .cerNum{font-size:23px; color:var(--jade-d);}
+      .gradeStamp{font-family:"Noto Serif TC",serif; font-weight:900; font-size:44px; line-height:1; color:var(--gold); display:inline-block; opacity:0; animation:gradeslam .55s cubic-bezier(.2,1.8,.4,1) forwards, gradeglow 1.3s ease-in-out .6s infinite; text-shadow:0 0 18px #d9a44188;}
+      @keyframes gradeslam{0%{opacity:0; transform:scale(3.2) rotate(-16deg);}100%{opacity:1; transform:scale(1) rotate(-6deg);}}
+      @keyframes gradeglow{0%,100%{text-shadow:0 0 10px #d9a44166;}50%{text-shadow:0 0 30px #d9a441, 0 0 46px #d9a44188;}}
+      .cerLate{opacity:0; animation:cerin .45s ease-out forwards;}
+      .ceremony.done .cerItem, .ceremony.done .cerLate{animation-delay:0s !important; opacity:1;}
+      .ceremony.done .gradeStamp{animation-delay:0s, .1s !important; opacity:1;}
+      .skipBtn{margin-top:9px; background:none; border:none; color:var(--ink2); font-weight:900; font-size:13px; text-decoration:underline; min-height:36px;}
+      .walker{position:absolute; z-index:9; transition:left .105s linear, top .105s linear;}
+      .walker .unit{width:100%; height:100%; animation:bob .12s ease-in-out infinite alternate;}
+      @keyframes bob{from{margin-top:0;}to{margin-top:-3px;}}
+      /* panel */
+      .panel{background:var(--panel); border:1.5px solid var(--bronze); border-radius:12px; padding:8px 11px; margin-top:6px; height:178px; overflow:hidden; display:flex; flex-direction:column;}
+      .panel h2{font-family:"Noto Serif TC",serif; font-size:16px; margin:0 0 5px; font-weight:900; letter-spacing:.05em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+      .rows{display:flex; flex-wrap:wrap; gap:5px; align-items:center;}
+      .hint{font-size:12.5px; color:var(--ink2); line-height:1.55; margin:4px 0 0;}
+      .big{font-size:14.5px; color:var(--ink); font-weight:700;}
+      .btnrow{display:flex; gap:8px; margin-top:auto; padding-top:8px; flex-wrap:nowrap;}
+      .btn{flex:1; min-height:44px; border-radius:10px; border:2px solid var(--bronze); background:var(--panel); color:var(--ink); font-weight:900; font-size:15px; padding:8px 6px; letter-spacing:.05em; white-space:nowrap; overflow:hidden;}
+      .btn.primary{background:var(--jade-d); border-color:var(--jade-d); color:#fff;}
+      .btn.danger{background:var(--danger); border-color:var(--danger); color:#fff;}
+      .btn.goldb{background:var(--gold); border-color:#a97c22; color:#241a05;}
+      .forecast{display:flex; flex-wrap:wrap; gap:5px; align-items:center; margin-top:5px;}
+      .rel-strong{color:#e06428; font-weight:900;} .rel-weak{color:#3d7ea6; font-weight:900;}
+      .lastlog{font-size:11.5px; color:var(--ink2); margin-top:5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+      /* overlays */
+      .overlay{position:fixed; inset:0; background:#0d0f0ee8; display:none; align-items:center; justify-content:center; padding:16px; z-index:50;}
+      .overlay.show{display:flex;}
+      .ocard{background:var(--panel); color:var(--ink); border:3px solid var(--bronze2); border-radius:16px; padding:18px; max-width:440px; width:100%; text-align:center; max-height:88dvh; overflow:auto;}
+      .ocard h2{font-family:"Noto Serif TC",serif; font-size:24px; margin:0 0 6px; letter-spacing:.08em;}
+      .ocard .bigonom{font-family:"DotGothic16",sans-serif; font-size:38px; color:var(--bronze); display:block; margin-bottom:2px;}
+      .ocard .hint{text-align:left;}
+      .carrylist{text-align:left; margin:10px auto; max-width:320px; font-size:14px; line-height:1.95;}
+      .wheelbox{display:flex; gap:12px; align-items:center; text-align:left;}
+      .wheelbox svg{flex:none;}
+      .wheellegend{font-size:13px; line-height:1.95; color:var(--ink); flex:1; min-width:0; overflow-wrap:break-word;}
+      .fulllog{text-align:left; font-size:13px; line-height:1.85; color:var(--ink2); max-height:50dvh; overflow:auto;}
+      .phase-foe .boardwrap{border-color:var(--danger);}
+      @media (max-height:600px){
+        .sub{display:none;} .panel{height:150px;} h1{font-size:18px;}
+        .boardwrap{width:min(100%, calc((100dvh - 300px) * 1.3333));}
+      }
+      @media (prefers-reduced-motion: reduce){ *{animation-duration:.01s !important; transition-duration:.01s !important;} }
+    </style>
+  </head>
+  <body>
+    <div class="wrap" id="wrap">
+      <div class="head">
+        <h1>玉降・天弈</h1>
+        <div class="langbar" id="langbar">
+          <button data-lang="zh" type="button">繁中</button>
+          <button data-lang="en" type="button">EN</button>
+          <button data-lang="ja" type="button">日本語</button>
+          <button data-lang="ko" type="button">한국어</button>
+        </div>
+      </div>
+      <p class="sub" id="subtitle"></p>
+
+      <div class="topbar">
+        <span class="pill gold" id="mapPill"></span>
+        <span class="pill light" id="mapName"></span>
+        <span class="spacer"></span>
+        <span class="pill"><span id="turnLabel"></span> <span class="num" id="turnNum">1</span></span>
+        <span class="pill jade" id="phasePill"></span>
+      </div>
+      <div class="toolsrow">
+        <button class="toolbtn" id="btnWheel" type="button"></button>
+        <button class="toolbtn" id="btnHow" type="button"></button>
+        <button class="toolbtn" id="btnLog" type="button"></button>
+      </div>
+
+      <div class="squad" id="squad"></div>
+
+      <div class="boardzone">
+        <div class="boardwrap" id="boardwrap">
+          <div class="board" id="board"></div>
+          <div class="poplayer" id="poplayer"></div>
+          <div class="boardBanner" id="boardBanner"></div>
+        </div>
+      </div>
+
+      <div class="panel" id="panel"></div>
+    </div>
+
+    <div class="overlay titleOv show" id="titleScreen"><div class="titleCard">
+      <div class="titleRing">弈</div>
+      <div class="titleChars" id="titleChars"></div>
+      <p class="titleFade" id="titleTag" style="animation-delay:.55s; color:#cbbd97; font-size:13px; margin:4px 0 0;"></p>
+      <div class="titleFade" style="animation-delay:.75s">
+        <div class="langbar" id="titleLang" style="justify-content:center; margin:10px 0 2px;">
+          <button data-lang="zh" type="button">繁中</button>
+          <button data-lang="en" type="button">EN</button>
+          <button data-lang="ja" type="button">日本語</button>
+          <button data-lang="ko" type="button">한국어</button>
+        </div>
+        <p id="selStageLabel" style="color:#cbbd97; font-size:12.5px; margin:10px 0 0;"></p>
+        <div class="stageRow" id="stageRow"></div>
+        <div class="btnrow" style="max-width:300px; margin:12px auto 0;"><button class="btn goldb" id="btnStart" type="button" style="min-height:50px; font-size:17px;"></button></div>
+      </div>
+    </div></div>
+    <div class="overlay" id="overlay"><div class="ocard" id="ocard"></div></div>
+    <div class="overlay" id="sheet"><div class="ocard" id="scard"></div></div>
+
+    <script>
+    "use strict";
+    /* ================= I18N ================= */
+    var I18N = {
+    zh:{ subtitle:"五行戰棋 — 範圍畫喺格上，傷害印喺確認之前。強克、反應，全部計得出。",
+      turn:"回合", phaseP:"我方行動", phaseF:"敵方行動", wheel:"五行表", how:"玩法", log:"戰報",
+      mapOf:"第 {a} / 3 關",
+      pick:"揀棋子", pickHint:"撳一隻我方棋子開始。未行動：", units:"隻", pickHint2:"撳敵人可以睇佢嘅範圍同意圖。",
+      endTurn:"結束回合 → 敵方行動", wait:"待機（結束呢隻）", cancelSel:"取消選擇", close:"關閉",
+      forecast:"攻擊預覽 — 印喺出手之前", confirm:"確認攻擊", cancel:"取消",
+      dmg:"預計傷害", counter:"敵反擊", noCounter:"無反擊（射程外／擊倒）", canKill:"可擊倒",
+      strong:"強克", weak:"被剋", even:"同等", forest:"林地",
+      hp:"HP", atk:"攻擊", mov:"移動", rng:"射程", boss:"守門者",
+      burnTag:"燃燒中：下回合", rootTag:"纏繞：移動 0",
+      selMove:"藍格 = 移動範圍（移動 {n} 格）。", selMoved:"已移動。", selAtk:"紅框 = 而家呢個位打得到嘅敵人，撳落去先睇預覽。",
+      foePhase:"敵方行動中…", foePhaseHint:"睇住佢哋點行 — 佢哋嘅範圍同狙擊，喺我方回合撳佢哋就睇到晒。",
+      intent:"敵意圖（全公開）：狙擊目標", intentHit:"下回合打得到人（紅框 = 佢嘅移動範圍）", intentFar:"下回合未入射程", intentFormula:"佢嘅攻擊用同一條公式：攻 × 克制倍率 − 林地。",
+      snipe:"狙", burnB:"燃", rootB:"纏",
+      wheelTitle:"五行相剋 ・ 反應表", cycle:"剋制環：火→金→木→土→水→火", strongX:"強克", weakX:"被剋",
+      react1:"反應① 引燃：火攻木 → 目標下回合", react2:"反應② 纏繞：木攻土 → 目標下回合", burnW:"燃燒", mov0:"移動",
+      terrW:"地形：林 受擊傷害 −2；石／水 不可進入",
+      howTitle:"點玩（一眼版）", howBody:"① 撳我方棋子 → 藍格 = 移動範圍、紅框 = 而家打得到嘅範圍，棋子會行過去，唔係瞬移。② 撳藍格移動，撳紅框內敵人 → 先出傷害預覽，確認先扣血；出手有揮擊，受擊會閃白、震退、爆元素粒子，倒下會倒地。③ 全員行動完撳「結束回合」。敵人意圖全公開：撳敵人睇範圍同狙擊目標，紅色「狙」標籤 = 佢下回合打得到人。勝：殲滅全敵；敗：全員倒下。過關只回復少量 HP，其餘原樣帶入下一關。",
+      logTitle:"戰報",
+      winT:"第 {a} 關 — 勝", allWin:"三關全破", allWinSub:"天岩戶開，玉藻前退。三關共用回合",
+      startBtn:"開始弈局", titleTag:"五行戰棋 — 範圍畫喺格上，傷害印喺確認之前", selStage:"揀關卡（由呢關開局）",
+      cerSurv:"生還棋子", cerTurns:"用咗回合", cerTotalTurns:"三關共用回合", cerRating:"評級", skipBtn:"跳過 ▸",
+      cerFormula:"評級計法：全員生還兼回合 ≤ 基準+1 = S；生還 ≥3 隻 = A；≥2 隻 = B；其餘 = C。本關基準 {p} 回合。",
+      cerFormulaAll:"評級計法：全員生還兼總回合 ≤ 27 = S；生還 ≥3 隻 = A；≥2 隻 = B；其餘 = C。三關基準共 25 回合。",
+      stageWord:"關", turnBannerP:"我方行動", turnBannerF:"敵方行動",
+      healNote:"戰後休整：生還者 HP +{h}，其餘 HP 原樣帶入下一關（唔會回滿）。倒下者以 1 HP 歸隊。",
+      nextBtn:"入下一關", againBtn:"再弈一局", fallen:"倒下（下關以 1 HP 歸隊）",
+      loseT:"全員倒下", loseHint:"以本關開局 HP 重試呢一關 — 帶入嚟嘅傷唔會俾你賴走，企位同克制要重新諗。",
+      retryBtn:"重試本關", restartBtn:"由第一關重來",
+      logStart0:"— 第 1 關《{m}》開局，小隊滿血 —", logStartN:"— 第 {a} 關《{m}》開局，我方 HP 由上關帶入 —",
+      logHit:"{a} 攻 {d}：{n} 傷害（{r} ×{x}{t}{e}）", logForest:"、林地 −2", logDown:"{n} 倒下。", logBurn:"{n} 燃燒",
+      reactBurn:"引燃", reactRoot:"纏繞", reactBurnD:"下回合燃燒 3", reactRootD:"下回合移動 0",
+      el_金:"金", el_木:"木", el_水:"水", el_火:"火", el_土:"土",
+      u_tokiren:"東雲時蓮", u_seifuu:"青鋒", u_retsuyo:"烈陽", u_banseki:"磐石",
+      u_oni:"鬼", u_kappa:"河童", u_bakeneko:"化貓", u_tengu:"天狗", u_ishioni:"石鬼", u_tamamo:"玉藻前",
+      m0:"裂境門前", m0s:"第一關 — 鬼・河童・化貓", m1:"流波澤", m1s:"第二關 — 水澤阻路，天狗壓陣", m2:"天岩戶前", m2s:"第三關 — 玉藻前守戶，八首之影在後",
+      wheelAlt:"五行相剋環：金剋木、木剋土、土剋水、水剋火、火剋金", tile:"格" },
+    en:{ subtitle:"Wu Xing tactics — ranges drawn on the grid, damage printed before you commit.",
+      turn:"Turn", phaseP:"Your move", phaseF:"Enemy turn", wheel:"Elements", how:"How to play", log:"Battle log",
+      mapOf:"Stage {a} / 3",
+      pick:"Pick a unit", pickHint:"Tap one of your units. Ready:", units:"", pickHint2:"Tap an enemy to see its range and intent.",
+      endTurn:"End turn → Enemy phase", wait:"Wait (end unit)", cancelSel:"Deselect", close:"Close",
+      forecast:"Attack forecast — printed before the blow", confirm:"Confirm attack", cancel:"Cancel",
+      dmg:"Damage", counter:"Counter", noCounter:"No counter (out of range / KO)", canKill:"Will KO",
+      strong:"Strong", weak:"Weak", even:"Even", forest:"Forest",
+      hp:"HP", atk:"ATK", mov:"MOV", rng:"RNG", boss:"Gatekeeper",
+      burnTag:"Burning: next turn", rootTag:"Entangled: MOV 0",
+      selMove:"Blue tiles = movement range ({n} tiles).", selMoved:"Already moved.", selAtk:"Red frame = enemies you can hit from here — tap one to preview.",
+      foePhase:"Enemy phase…", foePhaseHint:"Watch them move — tap any enemy on your turn to see its range and target.",
+      intent:"Enemy intent (fully public): targeting", intentHit:"can hit someone next turn (red frame = its move range)", intentFar:"not in range next turn", intentFormula:"Its attack uses the same formula: ATK × element multiplier − forest.",
+      snipe:"AIM", burnB:"BRN", rootB:"RT",
+      wheelTitle:"Element wheel & reactions", cycle:"Cycle: Fire → Metal → Wood → Earth → Water → Fire", strongX:"Strong", weakX:"Weak",
+      react1:"Reaction 1 Ignite: Fire hits Wood → target next turn", react2:"Reaction 2 Entangle: Wood hits Earth → target next turn", burnW:"Burn", mov0:"MOV",
+      terrW:"Terrain: Forest −2 damage taken; Rock / Water cannot be entered",
+      howTitle:"How to play (at a glance)", howBody:"1) Tap your unit → blue tiles = move range, red frame = who you can hit from here. Units walk — no teleporting. 2) Tap a blue tile to move, tap a framed enemy → damage forecast first, damage only after you confirm. Attacks swing; hits flash white, knock back and burst element particles; the fallen go down. 3) When everyone has acted, End Turn. Enemy intent is fully public: tap an enemy for its range and target; a red AIM tag means it can hit someone next turn. Win: wipe out all enemies. Lose: whole squad down. Clearing a stage restores only a little HP — the rest carries into the next stage.",
+      logTitle:"Battle log",
+      winT:"Stage {a} — Clear", allWin:"All 3 stages clear", allWinSub:"The rock cave opens, Tamamo retreats. Total turns:",
+      startBtn:"Start the game", titleTag:"Wu Xing tactics — ranges on the grid, damage before you commit", selStage:"Pick a stage (start there)",
+      cerSurv:"Survivors", cerTurns:"Turns used", cerTotalTurns:"Total turns (3 stages)", cerRating:"Rating", skipBtn:"Skip ▸",
+      cerFormula:"Rating: all 4 alive and turns ≤ par+1 = S; ≥3 alive = A; ≥2 = B; else C. Par for this stage: {p} turns.",
+      cerFormulaAll:"Rating: all 4 alive and total turns ≤ 27 = S; ≥3 alive = A; ≥2 = B; else C. Combined par: 25 turns.",
+      stageWord:"Stage", turnBannerP:"Your move", turnBannerF:"Enemy turn",
+      healNote:"Field rest: survivors +{h} HP; all other HP carries into the next stage as-is (no full heal). The fallen return at 1 HP.",
+      nextBtn:"Next stage:", againBtn:"Play again", fallen:"Down (returns at 1 HP next stage)",
+      loseT:"Squad wiped", loseHint:"Retry this stage at its starting HP — carried wounds stay; rethink positioning and matchups.",
+      retryBtn:"Retry stage", restartBtn:"Restart from stage 1",
+      logStart0:"— Stage 1 “{m}” begins, squad at full HP —", logStartN:"— Stage {a} “{m}” begins, HP carried in —",
+      logHit:"{a} hits {d}: {n} dmg ({r} ×{x}{t}{e})", logForest:", forest −2", logDown:"{n} goes down.", logBurn:"{n} burns",
+      reactBurn:"Ignite", reactRoot:"Entangle", reactBurnD:"Burn 3 next turn", reactRootD:"MOV 0 next turn",
+      el_金:"Metal", el_木:"Wood", el_水:"Water", el_火:"Fire", el_土:"Earth",
+      u_tokiren:"Tokiren", u_seifuu:"Seifuu", u_retsuyo:"Retsuyou", u_banseki:"Banseki",
+      u_oni:"Oni", u_kappa:"Kappa", u_bakeneko:"Bakeneko", u_tengu:"Tengu", u_ishioni:"Stone Oni", u_tamamo:"Tamamo-no-Mae",
+      m0:"Rift Gate", m0s:"Stage 1 — Oni · Kappa · Bakeneko", m1:"Flowing Marsh", m1s:"Stage 2 — marsh blocks the way, Tengu presses in", m2:"Heavenly Rock Cave", m2s:"Stage 3 — Tamamo guards the cave",
+      wheelAlt:"Element cycle: Metal beats Wood, Wood beats Earth, Earth beats Water, Water beats Fire, Fire beats Metal", tile:"Tile" },
+    ja:{ subtitle:"五行戦棋 — 範囲はマスに描き、ダメージは確定前に表示。相性も反応も全部計算通り。",
+      turn:"ターン", phaseP:"自軍の番", phaseF:"敵の番", wheel:"五行表", how:"遊び方", log:"戦闘ログ",
+      mapOf:"第 {a} / 3 関",
+      pick:"ユニットを選ぶ", pickHint:"自軍ユニットをタップ。行動可能：", units:"体", pickHint2:"敵をタップすると範囲と意図が見える。",
+      endTurn:"ターン終了 → 敵フェイズ", wait:"待機（この体は終了）", cancelSel:"選択解除", close:"閉じる",
+      forecast:"攻撃プレビュー — 振る前に表示", confirm:"攻撃確定", cancel:"キャンセル",
+      dmg:"予想ダメージ", counter:"反撃", noCounter:"反撃なし（射程外／撃破）", canKill:"撃破可能",
+      strong:"強克", weak:"被克", even:"同等", forest:"林",
+      hp:"HP", atk:"攻撃", mov:"移動", rng:"射程", boss:"門番",
+      burnTag:"燃焼中：次ターン", rootTag:"纏繞：移動 0",
+      selMove:"青マス = 移動範囲（{n} マス）。", selMoved:"移動済み。", selAtk:"赤枠 = 今の位置から届く敵。タップでプレビュー。",
+      foePhase:"敵フェイズ…", foePhaseHint:"敵の動きを見よう — 自軍の番に敵をタップすれば範囲と狙いが分かる。",
+      intent:"敵の意図（全公開）：狙いは", intentHit:"次ターン誰かに届く（赤枠 = 移動範囲）", intentFar:"次ターンは射程外", intentFormula:"敵の攻撃も同じ式：攻 × 相性倍率 − 林。",
+      snipe:"狙", burnB:"燃", rootB:"縛",
+      wheelTitle:"五行相克 ・ 反応表", cycle:"相克環：火→金→木→土→水→火", strongX:"強克", weakX:"被克",
+      react1:"反応① 引燃：火が木を攻める → 対象は次ターン", react2:"反応② 纏繞：木が土を攻める → 対象は次ターン", burnW:"燃焼", mov0:"移動",
+      terrW:"地形：林は被ダメージ −2。石／水には入れない",
+      howTitle:"遊び方（一目版）", howBody:"① 自軍をタップ → 青マス = 移動範囲、赤枠 = 今届く敵。ユニットは歩いて移動する（瞬間移動なし）。② 青マスで移動、赤枠の敵をタップ → ダメージ予告が先に出て、確定して初めて減る。攻撃は振りかぶり、被弾は白フラッシュ＋ノックバック＋属性粒子、倒れた者は倒れる。③ 全員行動したら「ターン終了」。敵の意図は全公開：敵をタップで範囲と狙い確認、赤い「狙」= 次ターン届く証。勝ち：敵全滅。負け：全員戦闘不能。関を抜けても少ししか回復せず、HPは次関へ持ち越し。",
+      logTitle:"戦闘ログ",
+      winT:"第 {a} 関 — 勝利", allWin:"三関全破", allWinSub:"天岩戸が開き、玉藻前は退いた。総ターン",
+      startBtn:"対局開始", titleTag:"五行戦棋 — 範囲はマスに、ダメージは確定前に", selStage:"関を選ぶ（そこから開始）",
+      cerSurv:"生存ユニット", cerTurns:"使用ターン", cerTotalTurns:"総ターン（三関）", cerRating:"評価", skipBtn:"スキップ ▸",
+      cerFormula:"評価：全員生存かつターン ≤ 基準+1 = S；生存 ≥3 = A；≥2 = B；他は C。この関の基準は {p} ターン。",
+      cerFormulaAll:"評価：全員生存かつ総ターン ≤ 27 = S；生存 ≥3 = A；≥2 = B；他は C。三関の基準合計 25 ターン。",
+      stageWord:"関", turnBannerP:"自軍の番", turnBannerF:"敵の番",
+      healNote:"戦後休整：生存者 HP +{h}、他はそのまま次関へ（全回復なし）。倒れた者は 1 HP で復帰。",
+      nextBtn:"次の関へ", againBtn:"もう一局", fallen:"戦闘不能（次関 1 HP で復帰）",
+      loseT:"全員戦闘不能", loseHint:"この関の開始 HP で再挑戦 — 持ち越した傷は消えない。位置と相性を練り直そう。",
+      retryBtn:"この関を再挑戦", restartBtn:"第 1 関から",
+      logStart0:"— 第 1 関《{m}》開始、部隊は全快 —", logStartN:"— 第 {a} 関《{m}》開始、HP は前関から持ち越し —",
+      logHit:"{a} が {d} を攻撃：{n} ダメージ（{r} ×{x}{t}{e}）", logForest:"、林 −2", logDown:"{n} が倒れた。", logBurn:"{n} 燃焼",
+      reactBurn:"引燃", reactRoot:"纏繞", reactBurnD:"次ターン燃焼 3", reactRootD:"次ターン移動 0",
+      el_金:"金", el_木:"木", el_水:"水", el_火:"火", el_土:"土",
+      u_tokiren:"東雲時蓮", u_seifuu:"青鋒", u_retsuyo:"烈陽", u_banseki:"磐石",
+      u_oni:"鬼", u_kappa:"河童", u_bakeneko:"化け猫", u_tengu:"天狗", u_ishioni:"石鬼", u_tamamo:"玉藻前",
+      m0:"裂境門前", m0s:"第一関 — 鬼・河童・化け猫", m1:"流波の沢", m1s:"第二関 — 沢が行く手を阻み、天狗が迫る", m2:"天岩戸前", m2s:"第三関 — 玉藻前が戸を守る",
+      wheelAlt:"五行相克環：金は木を、木は土を、土は水を、水は火を、火は金を克す", tile:"マス" },
+    ko:{ subtitle:"오행 전술 체스 — 범위는 칸에 그리고, 피해는 확정 전에 표시. 상성과 반응 모두 계산대로.",
+      turn:"턴", phaseP:"아군 행동", phaseF:"적 행동", wheel:"오행표", how:"플레이 방법", log:"전투 기록",
+      mapOf:"{a} / 3 관문",
+      pick:"유닛 선택", pickHint:"아군 유닛을 탭하세요. 행동 가능:", units:"기", pickHint2:"적을 탭하면 범위와 의도를 볼 수 있다.",
+      endTurn:"턴 종료 → 적 페이즈", wait:"대기 (이 유닛 종료)", cancelSel:"선택 해제", close:"닫기",
+      forecast:"공격 미리보기 — 휘두르기 전에 표시", confirm:"공격 확정", cancel:"취소",
+      dmg:"예상 피해", counter:"반격", noCounter:"반격 없음 (사거리 밖 / 처치)", canKill:"처치 가능",
+      strong:"강함", weak:"약함", even:"동등", forest:"숲",
+      hp:"HP", atk:"공격", mov:"이동", rng:"사거리", boss:"문지기",
+      burnTag:"연소 중: 다음 턴", rootTag:"휘감김: 이동 0",
+      selMove:"파란 칸 = 이동 범위 ({n}칸).", selMoved:"이동 완료.", selAtk:"빨간 테두리 = 지금 닿는 적. 탭하면 미리보기.",
+      foePhase:"적 페이즈…", foePhaseHint:"적의 움직임을 보세요 — 아군 턴에 적을 탭하면 범위와 표적을 알 수 있다.",
+      intent:"적 의도 (전부 공개): 표적은", intentHit:"다음 턴 누군가에게 닿는다 (빨간 테두리 = 이동 범위)", intentFar:"다음 턴 사거리 밖", intentFormula:"적 공격도 같은 공식: 공 × 상성 배율 − 숲.",
+      snipe:"저격", burnB:"연", rootB:"박",
+      wheelTitle:"오행 상극 · 반응표", cycle:"상극 고리: 화→금→목→토→수→화", strongX:"강함", weakX:"약함",
+      react1:"반응 1 점화: 화가 목을 공격 → 대상 다음 턴", react2:"반응 2 휘감기: 목이 토를 공격 → 대상 다음 턴", burnW:"연소", mov0:"이동",
+      terrW:"지형: 숲은 받는 피해 −2. 바위/물은 진입 불가",
+      howTitle:"플레이 방법 (한눈에)", howBody:"1) 아군을 탭 → 파란 칸 = 이동 범위, 빨간 테두리 = 지금 닿는 적. 유닛은 걸어서 이동한다 (순간이동 없음). 2) 파란 칸으로 이동, 테두리 안의 적을 탭 → 피해 미리보기가 먼저 나오고 확정해야 체력이 닳는다. 공격은 휘두르고, 맞으면 흰 섬광+넉백+속성 입자, 쓰러지면 쓰러진다. 3) 전원 행동 후 '턴 종료'. 적 의도는 전부 공개: 적을 탭해 범위와 표적 확인, 빨간 '저격' 표시는 다음 턴 닿는다는 뜻. 승리: 적 전멸. 패배: 전원 쓰러짐. 관문을 넘어도 조금만 회복되고 HP는 다음 관문으로 이어진다.",
+      logTitle:"전투 기록",
+      winT:"{a}관문 — 승리", allWin:"3관문 전부 돌파", allWinSub:"천암호가 열리고 타마모는 물러났다. 총 턴",
+      startBtn:"대국 시작", titleTag:"오행 전술 체스 — 범위는 칸에, 피해는 확정 전에", selStage:"관문 선택 (거기서 시작)",
+      cerSurv:"생존 유닛", cerTurns:"사용 턴", cerTotalTurns:"총 턴 (3관문)", cerRating:"등급", skipBtn:"건너뛰기 ▸",
+      cerFormula:"등급: 전원 생존 + 턴 ≤ 기준+1 = S; 생존 ≥3 = A; ≥2 = B; 나머지 C. 이 관문 기준 {p}턴.",
+      cerFormulaAll:"등급: 전원 생존 + 총 턴 ≤ 27 = S; 생존 ≥3 = A; ≥2 = B; 나머지 C. 3관문 기준 합계 25턴.",
+      stageWord:"관문", turnBannerP:"아군 행동", turnBannerF:"적 행동",
+      healNote:"전투 후 휴식: 생존자 HP +{h}, 나머지는 그대로 다음 관문으로 (전회복 없음). 쓰러진 유닛은 1 HP로 복귀.",
+      nextBtn:"다음 관문:", againBtn:"다시 한 판", fallen:"쓰러짐 (다음 관문 1 HP 복귀)",
+      loseT:"전원 쓰러짐", loseHint:"이 관문 시작 HP로 재도전 — 이어받은 상처는 사라지지 않는다. 위치와 상성을 다시 짜자.",
+      retryBtn:"이 관문 재도전", restartBtn:"1관문부터 다시",
+      logStart0:"— 1관문 《{m}》 시작, 부대 전쾌 —", logStartN:"— {a}관문 《{m}》 시작, HP는 전 관문에서 이어짐 —",
+      logHit:"{a} → {d}: {n} 피해 ({r} ×{x}{t}{e})", logForest:", 숲 −2", logDown:"{n} 쓰러졌다.", logBurn:"{n} 연소",
+      reactBurn:"점화", reactRoot:"휘감기", reactBurnD:"다음 턴 연소 3", reactRootD:"다음 턴 이동 0",
+      el_金:"금", el_木:"목", el_水:"수", el_火:"화", el_土:"토",
+      u_tokiren:"토키렌", u_seifuu:"청봉", u_retsuyo:"열양", u_banseki:"반석",
+      u_oni:"오니", u_kappa:"갓파", u_bakeneko:"바케네코", u_tengu:"텐구", u_ishioni:"석귀", u_tamamo:"타마모노마에",
+      m0:"열경 문 앞", m0s:"1관문 — 오니 · 갓파 · 바케네코", m1:"유파의 늪", m1s:"2관문 — 늪이 길을 막고 텐구가 다가온다", m2:"천암호 앞", m2s:"3관문 — 타마모가 문을 지킨다",
+      wheelAlt:"오행 상극 고리: 금은 목을, 목은 토를, 토는 수를, 수는 화를, 화는 금을 이긴다", tile:"칸" }
+    };
+    var LANG = "zh";
+    try{ var saved = localStorage.getItem("tianyi-lang"); if(saved && I18N[saved]) LANG = saved; }catch(e){}
+    function t(k){ var v=I18N[LANG]? I18N[LANG][k] : undefined; return v!==undefined? v : (I18N.zh[k]!==undefined? I18N.zh[k] : k); }
+    function tf(k, o){ var s=t(k); for(var key in o) s=s.split("{"+key+"}").join(o[key]); return s; }
+    function uname(u){ return t("u_"+u.nkey); }
+    function elName(el){ return t("el_"+el); }
+
+    /* ================= DATA ================= */
+    var COLS=8, ROWS=6;
+    var KE={"火":"金","金":"木","木":"土","土":"水","水":"火"};
+    var EL_COLOR={"金":"#c9a227","木":"#4d9b57","水":"#3d7ea6","火":"#ff7a4d","土":"#c8a06a"};
+    var SQUAD_DEF=[
+      {key:"tokiren", el:"水", hp:28, atk:9,  mov:3, rng:2, face:"蓮"},
+      {key:"seifuu",  el:"木", hp:32, atk:11, mov:4, rng:1, face:"鋒"},
+      {key:"retsuyo", el:"火", hp:30, atk:12, mov:3, rng:1, face:"陽"},
+      {key:"banseki", el:"土", hp:40, atk:10, mov:2, rng:1, face:"磐"}
+    ];
+    var MAPS=[
+      { terrain:["........","...T....","....#...",".T......","....#T..","........"],
+        starts:[[0,1],[0,2],[0,4],[1,3]],
+        foes:[ {nkey:"oni",el:"火",hp:24,atk:9,mov:3,rng:1,face:"鬼",x:7,y:1},
+               {nkey:"kappa",el:"水",hp:22,atk:8,mov:3,rng:1,face:"河",x:7,y:4},
+               {nkey:"bakeneko",el:"木",hp:20,atk:10,mov:4,rng:1,face:"貓",x:6,y:3} ]},
+      { terrain:["..~.....",".T..#...","...~~.T.",".#......","..T..#..",".....~.."],
+        starts:[[0,1],[0,2],[0,4],[1,3]],
+        foes:[ {nkey:"oni",el:"火",hp:26,atk:10,mov:3,rng:1,face:"鬼",x:7,y:0},
+               {nkey:"kappa",el:"水",hp:24,atk:9,mov:3,rng:2,face:"河",x:7,y:2},
+               {nkey:"tengu",el:"金",hp:28,atk:11,mov:4,rng:1,face:"狗",x:6,y:4},
+               {nkey:"bakeneko",el:"木",hp:22,atk:10,mov:4,rng:1,face:"貓",x:7,y:5} ]},
+      { terrain:["..#..#..",".T....T.","....##..",".T....T.","..#..#..","........"],
+        starts:[[0,1],[0,2],[0,4],[1,3]],
+        foes:[ {nkey:"tamamo",el:"火",hp:48,atk:13,mov:3,rng:2,face:"玉",x:7,y:2,boss:true},
+               {nkey:"oni",el:"火",hp:26,atk:10,mov:3,rng:1,face:"鬼",x:7,y:0},
+               {nkey:"tengu",el:"金",hp:28,atk:11,mov:4,rng:1,face:"狗",x:7,y:5},
+               {nkey:"kappa",el:"水",hp:24,atk:9,mov:3,rng:2,face:"河",x:6,y:1},
+               {nkey:"ishioni",el:"土",hp:34,atk:10,mov:2,rng:1,face:"石",x:6,y:4} ]}
+    ];
+
+    /* ================= STATE ================= */
+    var S={ mapIdx:0, turn:1, phase:"player", busy:false, units:[], selected:null, forecast:null, foePeek:null, mapStartHP:{}, totalTurns:0, logEvents:[] };
+    var squadHP={}; SQUAD_DEF.forEach(function(d){ squadHP[d.key]=d.hp; });
+
+    function terrainAt(m,x,y){ return MAPS[m].terrain[y].charAt(x); }
+    function passable(m,x,y){ var c=terrainAt(m,x,y); return c!=="#" && c!=="~"; }
+    function unitAt(x,y){ for(var i=0;i<S.units.length;i++){ var u=S.units[i]; if(u.hp>0 && u.x===x && u.y===y) return u; } return null; }
+    function allies(){ return S.units.filter(function(u){return u.side==="ally" && u.hp>0;}); }
+    function foes(){ return S.units.filter(function(u){return u.side==="foe" && u.hp>0;}); }
+    function dist(a,b){ return Math.abs(a.x-b.x)+Math.abs(a.y-b.y); }
+    function dirClass(att,def){ var dx=def.x-att.x, dy=def.y-att.y; if(Math.abs(dx)>=Math.abs(dy)) return dx>=0?"r":"l"; return dy>=0?"d":"u"; }
+
+    function loadMap(idx, hpMap){
+      S.mapIdx=idx; S.turn=1; S.phase="player"; S.selected=null; S.forecast=null; S.foePeek=null; S.busy=false;
+      document.getElementById("wrap").classList.remove("phase-foe");
+      S.units=[]; var map=MAPS[idx];
+      SQUAD_DEF.forEach(function(d,i){
+        var hp=(hpMap && hpMap[d.key]!=null)? hpMap[d.key] : squadHP[d.key];
+        S.units.push({id:"a"+d.key, side:"ally", key:d.key, nkey:d.key, el:d.el, hp:hp, maxHp:d.hp, atk:d.atk, mov:d.mov, rng:d.rng, face:d.face,
+          x:map.starts[i][0], y:map.starts[i][1], hasMoved:false, hasActed:false, burn:0, root:false});
+      });
+      map.foes.forEach(function(f,i){
+        S.units.push({id:"f"+idx+"_"+i, side:"foe", nkey:f.nkey, el:f.el, hp:f.hp, maxHp:f.hp, atk:f.atk, mov:f.mov, rng:f.rng, face:f.face,
+          x:f.x, y:f.y, hasMoved:false, hasActed:false, burn:0, root:false, boss:!!f.boss});
+      });
+      S.mapStartHP={}; allies().forEach(function(u){ S.mapStartHP[u.key]=u.hp; });
+      log(idx===0?"start0":"startN", {a:idx+1, mi:idx});
+      render();
+      boardIntro();
+      var ts=document.getElementById("titleScreen");
+      if(!ts || !ts.classList.contains("show")) showBanner(t("m"+idx), tf("mapOf",{a:idx+1})+" — "+t("m"+idx+"s"));
+    }
+
+    /* ================= RULES (single source: forecast == execution) ================= */
+    function elMult(a,d){ if(KE[a]===d) return 1.5; if(KE[d]===a) return 0.7; return 1.0; }
+    function reactionOf(a,d){
+      if(a==="火"&&d==="木") return {key:"reactBurn", descKey:"reactBurnD"};
+      if(a==="木"&&d==="土") return {key:"reactRoot", descKey:"reactRootD"};
+      return null;
+    }
+    function computeHit(att,def){
+      var mult=elMult(att.el,def.el);
+      var raw=Math.floor(att.atk*mult);
+      var terr=terrainAt(S.mapIdx,def.x,def.y)==="T"?2:0;
+      var dmg=Math.max(1, raw-terr);
+      return {dmg:dmg, mult:mult, terr:terr, reaction:reactionOf(att.el,def.el),
+              relKey: mult>1?"strong":(mult<1?"weak":"even")};
+    }
+    function bfs(u){
+      var seen={}, parent={}, q=[[u.x,u.y,0]]; seen[u.x+","+u.y]=true;
+      var effMov=u.root?0:u.mov;
+      while(q.length){
+        var cur=q.shift(), cx=cur[0], cy=cur[1], c=cur[2];
+        if(c>=effMov) continue;
+        [[1,0],[-1,0],[0,1],[0,-1]].forEach(function(d){
+          var nx=cx+d[0], ny=cy+d[1], k=nx+","+ny;
+          if(nx<0||ny<0||nx>=COLS||ny>=ROWS||seen[k]) return;
+          if(!passable(S.mapIdx,nx,ny)) return;
+          var occ=unitAt(nx,ny); if(occ && occ!==u) return;
+          seen[k]=true; parent[k]=cx+","+cy; q.push([nx,ny,c+1]);
+        });
+      }
+      return {seen:seen, parent:parent};
+    }
+    function moveTiles(u){ var r=bfs(u), out={}; for(var k in r.seen){ if(k!==u.x+","+u.y) out[k]=true; } return out; }
+    function findPath(u,tx,ty){
+      var r=bfs(u), target=tx+","+ty; if(!r.seen[target]) return null;
+      var path=[], cur=target;
+      while(cur && cur!==u.x+","+u.y){ var p=cur.split(","); path.unshift([+p[0],+p[1]]); cur=r.parent[cur]; }
+      return path;
+    }
+    function attackTargets(u){ return S.units.filter(function(v){ return v.hp>0 && v.side!==u.side && dist(u,v)<=u.rng; }); }
+    function foeIntent(f){
+      var list=allies(); if(!list.length) return null;
+      var best=null, bd=1e9;
+      list.forEach(function(a){ var d=dist(f,a); if(d<bd){bd=d; best=a;} });
+      var reach=moveTiles(f), canHit=false;
+      list.forEach(function(a){
+        if(dist(f,a)<=f.rng) canHit=true;
+        for(var k in reach){ var p=k.split(","), tx=+p[0], ty=+p[1]; if(Math.abs(tx-a.x)+Math.abs(ty-a.y)<=f.rng) canHit=true; }
+      });
+      return {target:best, canHit:canHit};
+    }
+
+    /* ================= AUDIO ================= */
+    var AC=null;
+    function beep(freq,dur,type,gain){
+      try{
+        if(!AC) AC=new (window.AudioContext||window.webkitAudioContext)();
+        if(AC.state==="suspended") AC.resume();
+        var o=AC.createOscillator(), g=AC.createGain();
+        o.type=type||"square"; o.frequency.value=freq;
+        g.gain.setValueAtTime(gain||0.06, AC.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime+dur);
+        o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime+dur);
+      }catch(e){}
+    }
+    function hitSound(mult){ if(mult>1){ beep(160,0.16,"sawtooth",0.09); setTimeout(function(){beep(90,0.2,"square",0.08);},40); } else if(mult<1){ beep(300,0.08,"triangle",0.05); } else { beep(200,0.1,"square",0.06); } }
+
+    /* ================= FX ================= */
+    function cellGeom(){
+      var b=document.getElementById("board");
+      return {w:b.clientWidth/COLS, h:b.clientHeight/ROWS};
+    }
+    function tileEl(x,y){ return document.querySelector(".tile[data-x='"+x+"'][data-y='"+y+"']"); }
+    function unitEl(u){ var te=tileEl(u.x,u.y); return te? te.querySelector(".unit") : null; }
+    function popAt(u, hit){
+      var layer=document.getElementById("poplayer"), g=cellGeom();
+      var d=document.createElement("div");
+      d.className="dmgpop num"+(hit.mult>1?" strong":hit.mult<1?" weak":"");
+      d.textContent="−"+hit.dmg;
+      d.style.left=(u.x*g.w+g.w/2)+"px"; d.style.top=(u.y*g.h+g.h/2)+"px";
+      layer.appendChild(d); setTimeout(function(){d.remove();},850);
+      var o=document.createElement("div");
+      o.className="onom";
+      o.textContent= hit.mult>1 ? "バキッ!" : (hit.reaction ? (hit.reaction.key==="reactBurn"?"メラッ":"ズバッ") : (hit.mult<1 ? "ヒュッ" : "ドン!"));
+      o.style.left=(u.x*g.w+g.w/2)+"px"; o.style.top=(u.y*g.h)+"px";
+      layer.appendChild(o); setTimeout(function(){o.remove();},750);
+      var b=document.getElementById("board"); b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake");
+    }
+    var EL_SIG={"金":"metal","火":"fire","水":"water","木":"wood","土":"earth"};
+    function spawnRipple(x,y,color){
+      var layer=document.getElementById("poplayer"), g=cellGeom();
+      var r=document.createElement("div");
+      r.className="rippleFx"; if(color) r.style.borderColor=color;
+      r.style.left=(x*g.w+g.w/2)+"px"; r.style.top=(y*g.h+g.h/2)+"px";
+      layer.appendChild(r); setTimeout(function(){ r.remove(); }, 600);
+    }
+    function projectile(att, def){
+      var layer=document.getElementById("poplayer"), g=cellGeom();
+      var p=document.createElement("div");
+      p.className="proj "+(EL_SIG[att.el]||"metal");
+      var sx=att.x*g.w+g.w/2, sy=att.y*g.h+g.h/2, tx=def.x*g.w+g.w/2, ty=def.y*g.h+g.h/2;
+      p.style.left=sx+"px"; p.style.top=sy+"px";
+      var ang=Math.atan2(ty-sy, tx-sx)*180/Math.PI;
+      if(att.el==="金") p.style.rotate=ang+"deg";
+      layer.appendChild(p);
+      requestAnimationFrame(function(){ requestAnimationFrame(function(){ p.style.left=tx+"px"; p.style.top=ty+"px"; }); });
+      setTimeout(function(){ p.remove(); }, 240);
+    }
+    // Per-element impact signature: metal=blade shards+slash, fire=embers, water=ripples+drops, wood=leaves, earth=rocks+dust.
+    function particles(u, el){
+      var layer=document.getElementById("poplayer"), g=cellGeom();
+      var cx=u.x*g.w+g.w/2, cy=u.y*g.h+g.h/2;
+      function mk(cls, bg, dx, dy, delay){
+        var p=document.createElement("div");
+        p.className="ptcl "+cls;
+        if(bg) p.style.background=bg;
+        p.style.left=cx+"px"; p.style.top=cy+"px";
+        p.style.setProperty("--dx", dx+"px"); p.style.setProperty("--dy", dy+"px");
+        if(delay) p.style.animationDelay=delay+"ms";
+        layer.appendChild(p); setTimeout(function(){ p.remove(); }, 700);
+      }
+      var i, ang, r;
+      if(el==="金"){
+        var s=document.createElement("div"); s.className="slashFx"; s.style.left=cx+"px"; s.style.top=cy+"px"; layer.appendChild(s); setTimeout(function(){ s.remove(); }, 320);
+        for(i=0;i<6;i++){ ang=(Math.PI*2*i)/6+0.4; r=18+Math.random()*16; mk("blade","#ffe9a8", Math.cos(ang)*r, Math.sin(ang)*r-4, i*20); }
+      } else if(el==="火"){
+        for(i=0;i<9;i++){ mk("ember", i%2?"#ff7a2e":"#ffb066", (Math.random()-0.5)*30, -(18+Math.random()*30), i*25); }
+      } else if(el==="水"){
+        for(i=0;i<3;i++){ var rg=document.createElement("div"); rg.className="ringFx"; rg.style.left=cx+"px"; rg.style.top=cy+"px"; rg.style.animationDelay=(i*110)+"ms"; layer.appendChild(rg); setTimeout(function(el2){ return function(){ el2.remove(); }; }(rg), 950); }
+        for(i=0;i<5;i++){ ang=(Math.PI*2*i)/5; r=14+Math.random()*14; mk("drop","#7cc4ee", Math.cos(ang)*r, Math.sin(ang)*r+8, i*30); }
+      } else if(el==="木"){
+        for(i=0;i<8;i++){ ang=(Math.PI*2*i)/8+0.3; r=18+Math.random()*18; mk("leaf", i%2?"#5cb85c":"#4d9b57", Math.cos(ang)*r, Math.sin(ang)*r-8, i*22); }
+      } else if(el==="土"){
+        var d=document.createElement("div"); d.className="dustFx"; d.style.left=cx+"px"; d.style.top=(cy+8)+"px"; layer.appendChild(d); setTimeout(function(){ d.remove(); }, 600);
+        for(i=0;i<7;i++){ mk("rock", i%2?"#9a7b4f":"#c8a06a", (Math.random()-0.5)*34, 16+Math.random()*20, i*20); }
+      } else {
+        for(i=0;i<7;i++){ ang=(Math.PI*2*i)/7; r=16+Math.random()*20; mk("", EL_COLOR[el]||"#fff", Math.cos(ang)*r, Math.sin(ang)*r-6, 0); }
+      }
+    }
+    // Reaction signatures: Ignite = flame column, Entangle = vines wrapping the tile.
+    function reactionFx(def, hit){
+      if(!hit.reaction) return;
+      var layer=document.getElementById("poplayer"), g=cellGeom();
+      var cx=def.x*g.w+g.w/2, cy=def.y*g.h+g.h/2, i;
+      if(hit.reaction.key==="reactBurn"){
+        for(i=0;i<5;i++){
+          var f=document.createElement("div"); f.className="flameFx";
+          f.style.left=(cx+(Math.random()-0.5)*22)+"px"; f.style.top=(cy+8)+"px"; f.style.animationDelay=(i*70)+"ms";
+          layer.appendChild(f); setTimeout((function(el2){ return function(){ el2.remove(); }; })(f), 900);
+        }
+        spawnRipple(def.x, def.y, "#ff7a2e");
+      } else if(hit.reaction.key==="reactRoot"){
+        for(i=0;i<3;i++){
+          var v=document.createElement("div"); v.className="vineFx";
+          v.style.left=cx+"px"; v.style.top=(cy-10+i*10)+"px";
+          v.style.setProperty("--rot", (i-1)*13+"deg"); v.style.setProperty("--w", (g.w*0.92)+"px"); v.style.animationDelay=(i*80)+"ms";
+          layer.appendChild(v); setTimeout((function(el2){ return function(){ el2.remove(); }; })(v), 800);
+        }
+        for(i=0;i<4;i++){ var lf=document.createElement("div"); lf.className="ptcl leaf"; lf.style.background="#5cb85c"; lf.style.left=cx+"px"; lf.style.top=cy+"px"; lf.style.setProperty("--dx", ((Math.random()-0.5)*36)+"px"); lf.style.setProperty("--dy", (-8-Math.random()*14)+"px"); layer.appendChild(lf); setTimeout((function(el2){ return function(){ el2.remove(); }; })(lf), 700); }
+      }
+    }
+    function hitFx(att, def, hit){
+      popAt(def, hit); particles(def, att.el); reactionFx(def, hit);
+      var el=unitEl(def);
+      if(el){
+        el.classList.add("hit-"+dirClass(att,def));
+        var pain=document.createElement("span"); pain.className="pain"; pain.textContent="イタッ!";
+        el.appendChild(pain);
+      }
+      if(def.hp<=0){
+        // death: ghost falls in the pop layer
+        var layer=document.getElementById("poplayer"), g=cellGeom();
+        var ghost=document.createElement("div");
+        ghost.className="ghost";
+        ghost.style.left=(def.x*g.w+g.w*0.07)+"px"; ghost.style.top=(def.y*g.h+g.h*0.07)+"px";
+        ghost.style.width=(g.w*0.86)+"px"; ghost.style.height=(g.h*0.86)+"px";
+        ghost.innerHTML="<div class='unit side-"+(def.side==="ally"?"ally":"foe")+"' style='width:100%;height:100%'><span class='face'>"+def.face+"</span></div>";
+        layer.appendChild(ghost); setTimeout(function(){ ghost.remove(); }, 680);
+        if(el) el.style.visibility="hidden";
+      }
+    }
+    function animateMove(u, path, done){
+      if(!path || !path.length){ done(); return; }
+      S.busy=true;
+      var layer=document.getElementById("poplayer"), g=cellGeom();
+      var orig=unitEl(u); if(orig) orig.style.visibility="hidden";
+      var w=document.createElement("div");
+      w.className="walker";
+      w.style.width=(g.w*0.86)+"px"; w.style.height=(g.h*0.86)+"px";
+      w.style.left=(u.x*g.w+g.w*0.07)+"px"; w.style.top=(u.y*g.h+g.h*0.07)+"px";
+      w.innerHTML="<div class='unit side-"+(u.side==="ally"?"ally":"foe")+(u.boss?" boss":"")+"'><span class='face'>"+u.face+"</span><span class='uhp'><i style='width:"+Math.max(0,Math.round(u.hp/u.maxHp*100))+"%'></i></span></div>";
+      layer.appendChild(w);
+      var i=0;
+      (function step(){
+        if(i>=path.length){
+          var fx=path[path.length-1][0], fy=path[path.length-1][1];
+          u.x=fx; u.y=fy; u.hasMoved=true;
+          w.remove(); S.busy=false; render(); spawnRipple(fx, fy, "#d9a441"); done(); return;
+        }
+        var nx=path[i][0], ny=path[i][1]; i++;
+        w.style.left=(nx*g.w+g.w*0.07)+"px"; w.style.top=(ny*g.h+g.h*0.07)+"px";
+        beep(500+Math.random()*80, 0.03, "triangle", 0.02);
+        setTimeout(step, 108);
+      })();
+    }
+
+    /* ================= BANNERS / INTRO ================= */
+    function showBanner(main, sub){
+      var b=document.getElementById("boardBanner");
+      b.innerHTML="<span class='bb1'>"+main+"</span>"+(sub?"<span class='bb2'>"+sub+"</span>":"");
+      b.classList.remove("show"); void b.offsetWidth; b.classList.add("show");
+    }
+    function boardIntro(){
+      var tiles=document.querySelectorAll(".tile");
+      for(var i=0;i<tiles.length;i++){
+        var x=+tiles[i].getAttribute("data-x"), y=+tiles[i].getAttribute("data-y");
+        tiles[i].classList.add("intro");
+        tiles[i].style.animationDelay=((x+y)*45)+"ms";
+      }
+      // landing ripples on every unit, staggered like pieces being placed
+      S.units.forEach(function(u, i){ setTimeout(function(){ spawnRipple(u.x, u.y, u.side==="ally"?"#7ee2a8":"#ff9a8a"); }, 120+i*90); });
+    }
+
+    /* ================= COMBAT ================= */
+    function applyHitData(att, def){
+      var hit=computeHit(att, def);
+      def.hp=Math.max(0, def.hp-hit.dmg);
+      if(hit.reaction && def.hp>0){
+        if(hit.reaction.key==="reactBurn") def.burn=3;
+        if(hit.reaction.key==="reactRoot") def.root=true;
+      }
+      log("hit", {aK:att.nkey, dK:def.nkey, n:hit.dmg, relKey:hit.relKey, x:hit.mult,
+                  terr:hit.terr, reactKey: hit.reaction? hit.reaction.key : null});
+      if(def.hp<=0) log("down", {nK:def.nkey});
+      return hit;
+    }
+    // swing -> hit reaction -> (optional counter) -> done. The one attack pipeline for both sides.
+    function performAttack(att, def, allowCounter, done){
+      S.busy=true;
+      var aEl=unitEl(att);
+      if(aEl) aEl.classList.add("swing-"+dirClass(att,def));
+      projectile(att, def);
+      beep(att.el==="金"?880:att.el==="火"?240:att.el==="水"?520:att.el==="木"?640:180,0.06, att.el==="土"?"sawtooth":"triangle",0.035);
+      setTimeout(function(){
+        var hit=applyHitData(att, def);
+        hitSound(hit.mult);
+        hitFx(att, def, hit);
+        setTimeout(function(){
+          if(allowCounter && def.hp>0 && att.hp>0 && dist(att,def)<=def.rng){
+            var dEl=unitEl(def);
+            if(dEl) dEl.classList.add("swing-"+dirClass(def,att));
+            projectile(def, att);
+            setTimeout(function(){
+              var chit=applyHitData(def, att);
+              hitSound(chit.mult); hitFx(def, att, chit);
+              setTimeout(function(){ S.busy=false; done(); }, 300);
+            }, 200);
+          } else {
+            S.busy=false; done();
+          }
+        }, 320);
+      }, 210);
+    }
+    function checkEnd(){
+      if(foes().length===0){ onWin(); return true; }
+      if(allies().length===0){ onLose(); return true; }
+      return false;
+    }
+    function doAttack(att, def){
+      S.forecast=null; S.selected=null;
+      performAttack(att, def, true, function(){
+        att.hasActed=true; att.hasMoved=true;
+        render();
+        if(!checkEnd()) maybeAutoEnd();
+      });
+    }
+
+    /* ================= ENEMY AI ================= */
+    function startEnemyPhase(){
+      if(S.busy) return;
+      S.phase="foe"; S.selected=null; S.forecast=null; S.foePeek=null;
+      document.getElementById("wrap").classList.add("phase-foe");
+      showBanner(t("turnBannerF"), t("turn")+" "+S.turn); beep(196,0.14,"sawtooth",0.05);
+      foes().forEach(function(u){ if(u.burn>0 && u.hp>0){ u.hp=Math.max(0,u.hp-u.burn); log("burn",{nK:u.nkey, x:u.burn}); u.burn=0; if(u.hp<=0) log("down",{nK:u.nkey}); } });
+      render();
+      if(checkEnd()) return;
+      var queue=foes().slice(), i=0;
+      (function step(){
+        if(i>=queue.length){ endEnemyPhase(); return; }
+        var f=queue[i++];
+        if(f.hp<=0){ step(); return; }
+        enemyAct(f, function(){
+          render();
+          if(checkEnd()) return;
+          setTimeout(step, 130);
+        });
+      })();
+    }
+    function enemyAct(f, done){
+      var intent=foeIntent(f); if(!intent){ done(); return; }
+      var target=intent.target;
+      function afterMove(){
+        var inRange=allies().filter(function(a){ return dist(f,a)<=f.rng; });
+        if(inRange.length){
+          inRange.sort(function(a,b){ return a.hp-b.hp; });
+          performAttack(f, inRange[0], false, done);
+        } else done();
+      }
+      if(dist(f,target)>f.rng){
+        var reach=moveTiles(f), bestKey=null, bestScore=1e9;
+        for(var k in reach){ var p=k.split(","), tx=+p[0], ty=+p[1];
+          var d=Math.abs(tx-target.x)+Math.abs(ty-target.y);
+          var score= d<=f.rng ? d-100 : d;
+          if(score<bestScore){ bestScore=score; bestKey=[tx,ty]; } }
+        f.root=false;
+        if(bestKey){
+          var path=findPath(f, bestKey[0], bestKey[1]);
+          if(path && path.length){ animateMove(f, path, afterMove); return; }
+        }
+        afterMove();
+      } else { f.root=false; afterMove(); }
+    }
+    function endEnemyPhase(){
+      document.getElementById("wrap").classList.remove("phase-foe");
+      S.phase="player"; S.turn++; S.totalTurns++;
+      showBanner(t("turnBannerP"), t("turn")+" "+S.turn); beep(523,0.1,"triangle",0.05);
+      allies().forEach(function(u){
+        u.hasMoved=false; u.hasActed=false;
+        if(u.burn>0 && u.hp>0){ u.hp=Math.max(0,u.hp-u.burn); log("burn",{nK:u.nkey, x:u.burn}); u.burn=0; if(u.hp<=0) log("down",{nK:u.nkey}); }
+      });
+      render(); checkEnd();
+    }
+
+    /* ================= WIN / LOSE ================= */
+    function showOverlay(html){ document.getElementById("ocard").innerHTML=html; document.getElementById("overlay").classList.add("show"); }
+    function hideOverlay(){ document.getElementById("overlay").classList.remove("show"); }
+    function carryList(heal){
+      return S.units.filter(function(u){return u.side==="ally";}).map(function(u){
+        var now= u.hp>0 ? Math.min(u.maxHp, u.hp+(heal||0)) : 0;
+        return "<div>"+uname(u)+" <span class='el el-"+u.el+"'>"+u.el+"</span> — "+(u.hp<=0 ? "<b style='color:var(--danger)'>"+t("fallen")+"</b>" : t("hp")+" <span class='num'>"+u.hp+"</span>"+(heal?" → <span class='num'>"+now+"</span>":""))+"</div>";
+      }).join("");
+    }
+    var PAR_TURNS=[7,8,10];
+    function gradeFor(alive, turns, par){
+      if(alive>=4 && turns<=par+1) return "S";
+      if(alive>=3) return "A";
+      if(alive>=2) return "B";
+      return "C";
+    }
+    var cerTimers=[];
+    function countUp(el, target, delay){
+      if(!el) return;
+      var start=null;
+      function tick(ts){
+        if(start===null) start=ts;
+        var p=Math.min(1,(ts-start)/750);
+        var eased=1-(1-p)*(1-p);
+        el.textContent= p>=1? target : Math.round(target*eased);
+        if(p<1) cerTimers.push(requestAnimationFrame(tick));
+      }
+      cerTimers.push(setTimeout(function(){ cerTimers.push(requestAnimationFrame(tick)); }, delay));
+    }
+    function skipCeremony(){
+      cerTimers.forEach(function(id){ cancelAnimationFrame(id); clearTimeout(id); });
+      cerTimers=[];
+      var c=document.getElementById("ceremony"); if(c) c.classList.add("done");
+      document.querySelectorAll(".cerNum").forEach(function(el){ el.textContent=el.getAttribute("data-final"); });
+    }
+    function onWin(){
+      var aliveN=allies().length;
+      var finalStage=S.mapIdx>=2;
+      var turnsUsed= finalStage? (S.totalTurns+1) : S.turn;
+      var par= finalStage? 25 : PAR_TURNS[S.mapIdx];
+      var grade=gradeFor(aliveN, turnsUsed, par);
+      S.units.filter(function(u){return u.side==="ally";}).forEach(function(u){ squadHP[u.key]= u.hp>0? u.hp:1; });
+      var heal= finalStage? 0 : 5;
+      if(!finalStage) S.units.filter(function(u){return u.side==="ally";}).forEach(function(u){ squadHP[u.key]= u.hp>0? Math.min(u.maxHp,u.hp+heal):1; });
+      var html="<div class='ceremony' id='ceremony'>"+
+        "<span class='bigonom'>"+(finalStage?"勝!":"ドン!")+"</span><h2>"+(finalStage? t("allWin") : tf("winT",{a:S.mapIdx+1}))+"</h2>"+
+        (finalStage? "<p class='hint' style='text-align:center'>"+t("allWinSub")+"</p>" : "<p class='hint'>"+tf("healNote",{h:heal})+"</p>")+
+        "<div class='cerItem' style='animation-delay:.15s'><span>"+t("cerSurv")+"</span><span><span class='cerNum num' data-final='"+aliveN+"'>0</span> <span class='num'>/ 4</span></span></div>"+
+        "<div class='cerItem' style='animation-delay:.55s'><span>"+(finalStage? t("cerTotalTurns") : t("cerTurns"))+"</span><span class='cerNum num' data-final='"+turnsUsed+"'>0</span></div>"+
+        "<div class='cerItem' style='animation-delay:.95s'><span>"+t("cerRating")+"</span><span class='gradeStamp' style='animation-delay:1.25s, 1.9s'>"+grade+"</span></div>"+
+        "<p class='hint cerLate' style='animation-delay:1.6s'>"+(finalStage? t("cerFormulaAll") : tf("cerFormula",{p:par}))+"</p>"+
+        "<div class='carrylist cerLate' style='animation-delay:1.75s'>"+carryList(heal)+"</div>"+
+        "<div class='cerLate' style='animation-delay:1.9s'><div class='btnrow'>"+
+        (finalStage? "<button class='btn primary' onclick='restartCampaign()'>"+t("againBtn")+"</button>"
+                    : "<button class='btn primary' onclick='nextMap()'>"+t("nextBtn")+" 《"+t("m"+(S.mapIdx+1))+"》</button>")+
+        "</div></div>"+
+        "<button class='skipBtn' onclick='skipCeremony()'>"+t("skipBtn")+"</button>"+
+        "</div>";
+      showOverlay(html);
+      beep(659,0.1,"triangle",0.05); setTimeout(function(){ beep(784,0.1,"triangle",0.05); },110); setTimeout(function(){ beep(1046,0.22,"triangle",0.06); },1250);
+      document.querySelectorAll(".cerNum").forEach(function(el, i){ countUp(el, +el.getAttribute("data-final"), 200+i*400); });
+      render();
+    }
+    function onLose(){
+      showOverlay("<span class='bigonom'>敗…</span><h2>"+t("loseT")+"</h2>"+
+        "<p class='hint'>"+t("loseHint")+"</p>"+
+        "<div class='btnrow'><button class='btn danger' onclick='retryMap()'>"+t("retryBtn")+"</button><button class='btn' onclick='restartCampaign()'>"+t("restartBtn")+"</button></div>");
+    }
+    function nextMap(){ hideOverlay(); loadMap(S.mapIdx+1, squadHP); }
+    function retryMap(){ hideOverlay(); loadMap(S.mapIdx, S.mapStartHP); }
+    function restartCampaign(){ hideOverlay(); SQUAD_DEF.forEach(function(d){ squadHP[d.key]=d.hp; }); S.totalTurns=0; loadMap(0, squadHP); }
+
+    /* ================= LOG (structured, re-rendered in current language) ================= */
+    function log(kind, p){ S.logEvents.unshift({kind:kind, p:p||{}}); if(S.logEvents.length>16) S.logEvents.pop(); renderLogLine(); }
+    function logText(ev){
+      var p=ev.p;
+      if(ev.kind==="start0") return tf("logStart0",{m:t("m"+(p.mi||0))});
+      if(ev.kind==="startN") return tf("logStartN",{a:p.a, m:t("m"+(p.mi||0))});
+      if(ev.kind==="hit") return tf("logHit",{a:t("u_"+p.aK), d:t("u_"+p.dK), n:p.n, r:t(p.relKey), x:p.x, t: p.terr? t("logForest"):"", e: p.reactKey? "、"+t(p.reactKey):""});
+      if(ev.kind==="down") return tf("logDown",{n: p.nK? t("u_"+p.nK) : p.n});
+      if(ev.kind==="burn") return t("logBurn")+" "+(p.nK? t("u_"+p.nK) : p.n)+" −"+p.x;
+      return "";
+    }
+    function renderLogLine(){
+      var el=document.getElementById("lastlog");
+      if(el) el.textContent= S.logEvents.length? logText(S.logEvents[0]) : "";
+    }
+
+    /* ================= RENDER ================= */
+    function elChip(el){ return "<span class='el el-"+el+"'>"+el+"</span>"; }
+    function renderChrome(){
+      document.documentElement.lang= LANG==="zh"?"zh-Hant":LANG;
+      document.getElementById("subtitle").textContent=t("subtitle");
+      document.getElementById("turnLabel").textContent=t("turn");
+      document.getElementById("btnWheel").textContent=t("wheel");
+      document.getElementById("btnHow").textContent=t("how");
+      document.getElementById("btnLog").textContent=t("log");
+      var lbs=document.querySelectorAll("#langbar button");
+      for(var i=0;i<lbs.length;i++) lbs[i].classList.toggle("on", lbs[i].getAttribute("data-lang")===LANG);
+      renderTitle();
+    }
+    var PENDING_STAGE=0;
+    function renderTitle(){
+      var ts=document.getElementById("titleScreen");
+      if(!ts || !ts.classList.contains("show")) return;
+      var titleStr = LANG==="en" ? "TENYI" : (LANG==="ko" ? "천의" : "玉降天弈");
+      document.getElementById("titleChars").innerHTML= titleStr.split("").map(function(c,i){ return "<span style='animation-delay:"+(i*0.09)+"s'>"+c+"</span>"; }).join("");
+      document.getElementById("titleTag").textContent=t("titleTag");
+      document.getElementById("selStageLabel").textContent=t("selStage");
+      document.getElementById("btnStart").textContent=t("startBtn");
+      document.getElementById("stageRow").innerHTML=[0,1,2].map(function(i){
+        return "<button class='stageBtn"+(PENDING_STAGE===i?" on":"")+"' data-stage='"+i+"' type='button'>"+t("stageWord")+" "+(i+1)+" · "+t("m"+i)+"</button>";
+      }).join("");
+      var tl=document.querySelectorAll("#titleLang button");
+      for(var i=0;i<tl.length;i++) tl[i].classList.toggle("on", tl[i].getAttribute("data-lang")===LANG);
+    }
+    function render(){
+      renderChrome();
+      document.getElementById("mapPill").textContent=tf("mapOf",{a:S.mapIdx+1});
+      document.getElementById("mapName").textContent= window.innerWidth<480 ? t("m"+S.mapIdx) : t("m"+S.mapIdx)+"｜"+t("m"+S.mapIdx+"s");
+      document.getElementById("turnNum").textContent=S.turn;
+      var ph=document.getElementById("phasePill");
+      ph.textContent= S.phase==="player"? t("phaseP"):t("phaseF");
+      ph.className="pill "+(S.phase==="player"?"jade":"red");
+      document.getElementById("squad").innerHTML=SQUAD_DEF.map(function(d){
+        var u=S.units.filter(function(x){return x.key===d.key;})[0]; if(!u) return "";
+        var pct=Math.round(u.hp/u.maxHp*100);
+        return "<div class='sq"+(u.hp<=0?" dead":u.hasActed?" acted":"")+(pct<=30&&u.hp>0?" low":"")+"'>"+
+          "<div class='nm'>"+elChip(u.el)+" "+uname(u)+"</div>"+
+          "<div class='hpbar'><i style='width:"+pct+"%'></i></div>"+
+          "<div class='minipills'>"+
+          "<span class='mpill'>"+t("hp")+" <span class='num'>"+u.hp+"/"+u.maxHp+"</span></span>"+
+          "<span class='mpill'>"+t("atk")+" <span class='num'>"+u.atk+"</span></span>"+
+          "<span class='mpill'>"+t("mov")+" <span class='num'>"+(u.root?0:u.mov)+"</span></span>"+
+          "<span class='mpill'>"+t("rng")+" <span class='num'>"+u.rng+"</span></span>"+
+          "</div></div>";
+      }).join("");
+      var sel=S.selected? S.units.filter(function(u){return u.id===S.selected;})[0] : null;
+      var mv=(sel && S.phase==="player" && !sel.hasMoved && !sel.hasActed)? moveTiles(sel) : {};
+      var atkSet={}; if(sel && !sel.hasActed){ attackTargets(sel).forEach(function(tt){ atkSet[tt.x+","+tt.y]=tt.id; }); }
+      var peek=S.foePeek? S.units.filter(function(u){return u.id===S.foePeek;})[0] : null;
+      var peekReach=peek? moveTiles(peek) : {};
+      var html="";
+      for(var y=0;y<ROWS;y++) for(var x=0;x<COLS;x++){
+        var tc=terrainAt(S.mapIdx,x,y), k=x+","+y;
+        var cls="tile"+(((x+y)%2)?" alt":"")+(tc==="T"?" forest":tc==="#"?" rock":tc==="~"?" water":"");
+        if(mv[k]) cls+=" move";
+        if(atkSet[k]) cls+=" atk";
+        if(sel && sel.x===x && sel.y===y) cls+=" sel";
+        if(peek && peekReach[k] && !mv[k]) cls+=" threat";
+        var u=unitAt(x,y);
+        var inner= tc==="T" ? "<span class='terr'>林</span>" : tc==="#" ? "<span class='terr'>石</span>" : tc==="~" ? "<span class='terr'>水</span>" : "";
+        if(u){
+          var pct2=Math.max(0,Math.round(u.hp/u.maxHp*100));
+          var st="";
+          if(u.burn>0) st+="<span class='st burn'>"+t("burnB")+"</span>";
+          if(u.root) st+="<span class='st root'>"+t("rootB")+"</span>";
+          var intent=(u.side==="foe" && S.phase==="player")? foeIntent(u) : null;
+          var intentTag= intent && intent.canHit ? "<span class='intent'>"+t("snipe")+"</span>" : "";
+          inner+="<div class='unit "+(u.side==="foe"?"foe":"")+(u.hasActed&&u.side==="ally"?" acted":"")+(u.boss?" boss":"")+(u.burn>0?" is-burn":"")+(u.root?" is-root":"")+" side-"+(u.side==="ally"?"ally":"foe")+"'>"+
+            st+intentTag+"<span class='face'>"+u.face+"</span>"+
+            "<span class='uhp'><i style='width:"+pct2+"%'></i></span></div>";
+        }
+        html+="<button class='tile "+cls+"' data-x='"+x+"' data-y='"+y+"' aria-label='"+t("tile")+" "+(x+1)+","+(y+1)+"'>"+inner+"</button>";
+      }
+      document.getElementById("board").innerHTML=html;
+      var tiles=document.querySelectorAll(".tile");
+      for(var i=0;i<tiles.length;i++) tiles[i].addEventListener("click", onTile);
+      renderPanel(sel, peek);
+      renderLogLine();
+    }
+    function unitCard(u){
+      return "<h2>"+elChip(u.el)+" "+uname(u)+(u.boss?" <span class='pill gold'>"+t("boss")+"</span>":"")+"</h2>"+
+      "<div class='rows'>"+
+      "<span class='pill'>"+t("hp")+" <span class='num'>"+u.hp+" / "+u.maxHp+"</span></span>"+
+      "<span class='pill light'>"+t("atk")+" <span class='num'>"+u.atk+"</span></span>"+
+      "<span class='pill light'>"+t("mov")+" <span class='num'>"+(u.root?0:u.mov)+"</span></span>"+
+      "<span class='pill light'>"+t("rng")+" <span class='num'>"+u.rng+"</span></span>"+
+      (u.burn>0?"<span class='pill red'>"+t("burnTag")+" −<span class='num'>"+u.burn+"</span></span>":"")+
+      (u.root?"<span class='pill red'>"+t("rootTag")+"</span>":"")+
+      "</div>";
+    }
+    function renderPanel(sel, peek){
+      var p=document.getElementById("panel");
+      if(S.phase==="foe"){
+        p.innerHTML="<h2>"+t("foePhase")+"</h2><p class='hint'>"+t("foePhaseHint")+"</p><div class='lastlog' id='lastlog'></div>";
+        return;
+      }
+      if(S.forecast){
+        var f=S.forecast, hit=f.hit, att=f.att, def=f.def;
+        var counter=null;
+        if(def.hp-hit.dmg>0 && dist(att,def)<=def.rng) counter=computeHit(def, att);
+        p.innerHTML="<h2>"+t("forecast")+"</h2>"+unitCard(att)+
+          "<div class='forecast'>"+
+          "<span class='big'>→ "+uname(def)+"</span>"+
+          "<span class='pill red'>"+t("dmg")+" <span class='num'>"+hit.dmg+"</span></span>"+
+          "<span class='pill light'>"+elName(att.el)+" → "+elName(def.el)+"：<span class='"+(hit.mult>1?"rel-strong":hit.mult<1?"rel-weak":"")+"'>"+t(hit.relKey)+" ×"+hit.mult+"</span></span>"+
+          (hit.terr?"<span class='pill light'>"+t("forest")+" −<span class='num'>2</span></span>":"")+
+          (hit.reaction?"<span class='pill gold'>"+t(hit.reaction.key)+"（"+t(hit.reaction.descKey)+"）</span>":"")+
+          (def.hp-hit.dmg<=0?"<span class='pill jade'>"+t("canKill")+"</span>":"")+
+          (counter?"<span class='pill'>"+t("counter")+" <span class='num'>"+counter.dmg+"</span>（"+t(counter.relKey)+"）</span>":"<span class='pill light'>"+t("noCounter")+"</span>")+
+          "</div>"+
+          "<div class='btnrow'><button class='btn danger' id='btnConfirm'>"+t("confirm")+"</button><button class='btn' id='btnCancelFc'>"+t("cancel")+"</button></div>"+
+          "<div class='lastlog' id='lastlog'></div>";
+        document.getElementById("btnConfirm").addEventListener("click", function(){ var ff=S.forecast; if(ff && !S.busy) doAttack(ff.att, ff.def); });
+        document.getElementById("btnCancelFc").addEventListener("click", function(){ S.forecast=null; render(); });
+        return;
+      }
+      if(peek){
+        var intent=foeIntent(peek);
+        p.innerHTML=unitCard(peek)+
+          "<p class='hint'>"+t("intent")+" <b>"+(intent?uname(intent.target):"—")+"</b>"+(intent&&intent.canHit?" — <b style='color:var(--danger)'>"+t("intentHit")+"</b>":" — "+t("intentFar"))+"。"+t("intentFormula")+"</p>"+
+          "<div class='btnrow'><button class='btn' id='btnClosePeek'>"+t("close")+"</button></div>"+
+          "<div class='lastlog' id='lastlog'></div>";
+        document.getElementById("btnClosePeek").addEventListener("click", function(){ S.foePeek=null; render(); });
+        return;
+      }
+      if(sel){
+        p.innerHTML=unitCard(sel)+
+          "<p class='hint'>"+(!sel.hasMoved? tf("selMove",{n:(sel.root?0:sel.mov)}) : t("selMoved"))+" "+(!sel.hasActed? t("selAtk"):"")+"</p>"+
+          "<div class='btnrow'>"+
+          (!sel.hasActed?"<button class='btn goldb' id='btnWait'>"+t("wait")+"</button>":"")+
+          "<button class='btn' id='btnDesel'>"+t("cancelSel")+"</button></div>"+
+          "<div class='lastlog' id='lastlog'></div>";
+        var w=document.getElementById("btnWait");
+        if(w) w.addEventListener("click", function(){ sel.hasActed=true; sel.hasMoved=true; S.selected=null; render(); maybeAutoEnd(); });
+        document.getElementById("btnDesel").addEventListener("click", function(){ S.selected=null; render(); });
+        return;
+      }
+      var remain=allies().filter(function(u){return !u.hasActed;}).length;
+      p.innerHTML="<h2>"+t("pick")+"</h2>"+
+        "<p class='hint'>"+t("pickHint")+" <span class='pill jade'><span class='num'>"+remain+"</span>"+(t("units")?" "+t("units"):"")+"</span> "+t("pickHint2")+"</p>"+
+        "<div class='btnrow'><button class='btn primary' id='btnEnd'>"+t("endTurn")+"</button></div>"+
+        "<div class='lastlog' id='lastlog'></div>";
+      document.getElementById("btnEnd").addEventListener("click", startEnemyPhase);
+    }
+    function maybeAutoEnd(){ if(allies().every(function(u){return u.hasActed;})){ setTimeout(function(){ if(S.phase==="player" && !S.busy) startEnemyPhase(); }, 500); } }
+
+    /* ================= INFO SHEETS ================= */
+    function openSheet(html){ document.getElementById("scard").innerHTML=html; document.getElementById("sheet").classList.add("show"); }
+    function closeSheet(){ document.getElementById("sheet").classList.remove("show"); }
+    function sheetWheel(){
+      openSheet("<h2>"+t("wheelTitle")+"</h2>"+
+      "<div class='wheelbox'><svg width='118' height='118' viewBox='0 0 118 118' role='img' aria-label='"+t("wheelAlt")+"'>"+
+      "<defs><marker id='ar' viewBox='0 0 10 10' refX='8' refY='5' markerWidth='5' markerHeight='5' orient='auto-start-reverse'><path d='M0,0 L10,5 L0,10 z' fill='#b08d4a'/></marker></defs>"+
+      "<g stroke='#b08d4a' stroke-width='2' fill='none'><line x1='59' y1='16' x2='95' y2='44' marker-end='url(#ar)'/><line x1='98' y1='52' x2='80' y2='90' marker-end='url(#ar)'/><line x1='72' y1='97' x2='46' y2='97' marker-end='url(#ar)'/><line x1='38' y1='90' x2='20' y2='52' marker-end='url(#ar)'/><line x1='23' y1='44' x2='52' y2='16' marker-end='url(#ar)'/></g>"+
+      "<g font-family='Noto Serif TC,serif' font-weight='900' font-size='14' text-anchor='middle'>"+
+      "<circle cx='59' cy='12' r='12' fill='#c9502e'/><text x='59' y='17' fill='#fff'>火</text>"+
+      "<circle cx='102' cy='48' r='12' fill='#4d9b57'/><text x='102' y='53' fill='#fff'>木</text>"+
+      "<circle cx='84' cy='101' r='12' fill='#9a7b4f'/><text x='84' y='106' fill='#fff'>土</text>"+
+      "<circle cx='34' cy='101' r='12' fill='#3d7ea6'/><text x='34' y='106' fill='#fff'>水</text>"+
+      "<circle cx='16' cy='48' r='12' fill='#c9a227'/><text x='16' y='53' fill='#fff'>金</text></g></svg>"+
+      "<div class='wheellegend'>"+t("cycle")+"<br/>"+
+      t("strongX")+" <span class='pill red'>×1.5</span> "+t("weakX")+" <span class='pill' style='background:#3d7ea6'>×0.7</span><br/>"+
+      t("react1")+" <span class='pill light'>"+t("burnW")+" <span class='num'>3</span></span><br/>"+
+      t("react2")+" <span class='pill light'>"+t("mov0")+" <span class='num'>0</span></span><br/>"+
+      t("terrW")+"</div></div>"+
+      "<div class='btnrow'><button class='btn primary' onclick='closeSheet()'>"+t("close")+"</button></div>");
+    }
+    function sheetHow(){
+      openSheet("<h2>"+t("howTitle")+"</h2><p class='hint'>"+t("howBody")+"</p>"+
+      "<div class='btnrow'><button class='btn primary' onclick='closeSheet()'>"+t("close")+"</button></div>");
+    }
+    function sheetLog(){
+      openSheet("<h2>"+t("logTitle")+"</h2><div class='fulllog'>"+
+      (S.logEvents.length? S.logEvents.map(function(ev){ return "<div>"+logText(ev)+"</div>"; }).join("") : "")+
+      "</div><div class='btnrow'><button class='btn primary' onclick='closeSheet()'>"+t("close")+"</button></div>");
+    }
+
+    /* ================= INPUT ================= */
+    function onTile(e){
+      if(S.busy || S.phase!=="player") return;
+      var x=+e.currentTarget.getAttribute("data-x"), y=+e.currentTarget.getAttribute("data-y");
+      spawnRipple(x, y, "#ffffff");
+      var u=unitAt(x,y);
+      var sel=S.selected? S.units.filter(function(z){return z.id===S.selected;})[0] : null;
+      if(sel && !sel.hasActed){
+        if(u && u.side==="foe" && dist(sel,u)<=sel.rng){
+          S.forecast={att:sel, def:u, hit:computeHit(sel,u)}; S.foePeek=null; render(); return;
+        }
+        if(!u && !sel.hasMoved){
+          var path=findPath(sel, x, y);
+          if(path && path.length){
+            S.forecast=null;
+            animateMove(sel, path, function(){});
+            return;
+          }
+        }
+      }
+      if(u && u.side==="ally" && !u.hasActed){ S.selected=u.id; S.forecast=null; S.foePeek=null; beep(660,0.04,"triangle",0.03); render(); return; }
+      if(u && u.side==="foe"){ S.foePeek=u.id; S.forecast=null; render(); return; }
+      S.selected=null; S.foePeek=null; S.forecast=null; render();
+    }
+    function setLang(l){
+      if(!I18N[l]) return;
+      LANG=l;
+      try{ localStorage.setItem("tianyi-lang", l); }catch(e){}
+      // re-log the stage start line in the new language is unnecessary; existing events re-render via logText for start/hit templates except names baked in hit events.
+      render();
+      renderLogLine();
+    }
+    document.getElementById("langbar").addEventListener("click", function(e){
+      var b=e.target.closest("button"); if(!b) return;
+      setLang(b.getAttribute("data-lang"));
+    });
+    window.addEventListener("resize", function(){ render(); });
+    document.getElementById("titleLang").addEventListener("click", function(e){
+      var b=e.target.closest("button"); if(!b) return;
+      setLang(b.getAttribute("data-lang"));
+    });
+    document.getElementById("stageRow").addEventListener("click", function(e){
+      var b=e.target.closest("button"); if(!b) return;
+      PENDING_STAGE=+b.getAttribute("data-stage"); beep(660,0.04,"triangle",0.03); renderTitle();
+    });
+    document.getElementById("btnStart").addEventListener("click", function(){
+      document.getElementById("titleScreen").classList.remove("show");
+      beep(784,0.09,"triangle",0.05); setTimeout(function(){ beep(1046,0.12,"triangle",0.05); }, 90);
+      SQUAD_DEF.forEach(function(d){ squadHP[d.key]=d.hp; }); S.totalTurns=0; S.logEvents=[];
+      loadMap(PENDING_STAGE, squadHP);
+    });
+    document.getElementById("btnWheel").addEventListener("click", sheetWheel);
+    document.getElementById("btnHow").addEventListener("click", sheetHow);
+    document.getElementById("btnLog").addEventListener("click", sheetLog);
+
+    loadMap(0, squadHP);
+    </script>
+  
+<!-- DAWN TESTER UNLOCK (canon: TESTER UNLOCK CODE, DAWN222) -->
+<style>
+.dawn-redeem{display:flex;flex-wrap:wrap;align-items:center;gap:6px;max-width:100%;min-width:0;margin:8px auto;padding:7px 9px;border:1px solid rgba(160,140,90,.45);border-radius:10px;background:rgba(20,18,12,.55);font-size:12px;line-height:1.35;box-sizing:border-box}
+.dawn-redeem .dr-label{font-weight:700;letter-spacing:.04em;opacity:.85;white-space:nowrap}
+.dawn-redeem input{flex:1 1 110px;min-width:0;max-width:190px;padding:6px 8px;border-radius:7px;border:1px solid rgba(160,140,90,.5);background:rgba(0,0,0,.35);color:inherit;font-size:12px;text-transform:uppercase}
+.dawn-redeem button{flex:0 0 auto;padding:6px 10px;border-radius:7px;border:1px solid rgba(160,140,90,.6);background:rgba(120,95,40,.35);color:inherit;font-size:12px;cursor:pointer;min-height:32px}
+.dawn-redeem .dr-msg{flex:1 1 100%;min-width:0;word-break:break-word;opacity:.95}
+.dawn-redeem .dr-msg.ok{color:#9fe08a}.dawn-redeem .dr-msg.bad{color:#ff9d8a}
+.dawn-redeem .dr-state{opacity:.85;white-space:nowrap}
+</style>
+<script>
+(function(){
+"use strict";
+var FLAG="dawn-tester-unlock", LANGKEY="tianyi-lang";
+var S={
+ zh:{label:"兌換碼",btn:"兌換",ph:"輸入兌換碼",ok:"✓ 測試解鎖已開啟 — 付費面已切換為測試購買",bad:"✗ 兌換碼無效",on:"測試解鎖：開啟中",clear:"清除測試解鎖",cleared:"已清除測試解鎖",testBuy:"測試購買"},
+ en:{label:"Redeem code",btn:"Redeem",ph:"Enter code",ok:"✓ Tester unlock on — paid surfaces now use Test purchase",bad:"✗ Invalid code",on:"Tester unlock: ON",clear:"Clear tester unlock",cleared:"Tester unlock cleared",testBuy:"Test purchase"},
+ ja:{label:"交換コード",btn:"交換",ph:"コードを入力",ok:"✓ テスト解錠オン — 有料面はテスト購入に切替",bad:"✗ コードが無効です",on:"テスト解錠：オン",clear:"テスト解錠を解除",cleared:"テスト解錠を解除しました",testBuy:"テスト購入"},
+ ko:{label:"교환 코드",btn:"교환",ph:"코드 입력",ok:"✓ 테스터 잠금 해제됨 — 유료 화면이 테스트 구매로 전환",bad:"✗ 코드가 올바르지 않습니다",on:"테스터 해제: 켜짐",clear:"테스터 해제 지우기",cleared:"테스터 해제를 지웠습니다",testBuy:"테스트 구매"}
+};
+function curLang(){try{var v=localStorage.getItem(LANGKEY)||"";if(v.indexOf("en")===0)return"en";if(v.indexOf("ja")===0)return"ja";if(v.indexOf("ko")===0)return"ko";if(v)return"zh";}catch(e){}var h=(document.documentElement.lang||"").toLowerCase();if(h.indexOf("en")===0)return"en";if(h.indexOf("ja")===0)return"ja";if(h.indexOf("ko")===0)return"ko";return"zh";}
+function unlocked(){try{return !!localStorage.getItem(FLAG);}catch(e){return false;}}
+window.dawnTesterUnlocked=unlocked;
+function fire(){try{document.dispatchEvent(new CustomEvent("dawn-tester-change",{detail:{unlocked:unlocked()}}));}catch(e){}}
+function scanPacks(){var t=S[curLang()];document.querySelectorAll("[data-pack-buy]").forEach(function(b){if(b.getAttribute("data-dawn-orig")===null)b.setAttribute("data-dawn-orig",b.textContent);if(unlocked()){if(b.textContent!==t.testBuy)b.textContent=t.testBuy;b.setAttribute("data-dawn-tester","1");}else{var orig=b.getAttribute("data-dawn-orig");if(orig!==null&&b.textContent!==orig)b.textContent=orig;b.removeAttribute("data-dawn-tester");}});}
+var box=null,msgEl=null,lastLang=null;
+function render(msg,kind){
+ var t=S[curLang()];lastLang=curLang();if(!box)return;
+ box.innerHTML="";
+ var lab=document.createElement("span");lab.className="dr-label";lab.textContent=t.label;box.appendChild(lab);
+ if(unlocked()){
+   var st=document.createElement("span");st.className="dr-state";st.textContent=t.on;box.appendChild(st);
+   var cl=document.createElement("button");cl.type="button";cl.id="dawnRedeemClear";cl.textContent=t.clear;
+   cl.addEventListener("click",function(){try{localStorage.removeItem(FLAG);}catch(e){}fire();render(S[curLang()].cleared,"ok");scanPacks();});
+   box.appendChild(cl);
+ }else{
+   var inp=document.createElement("input");inp.id="dawnRedeemInput";inp.type="text";inp.placeholder=t.ph;inp.autocomplete="off";inp.setAttribute("aria-label",t.label);
+   inp.addEventListener("keydown",function(ev){if(ev.key==="Enter"){ev.preventDefault();go();}});
+   box.appendChild(inp);
+   var btn=document.createElement("button");btn.type="button";btn.id="dawnRedeemBtn";btn.textContent=t.btn;
+   btn.addEventListener("click",go);box.appendChild(btn);
+   function go(){var v=(inp.value||"").trim().toUpperCase();if(v==="DAWN222"){try{localStorage.setItem(FLAG,"1");}catch(e){}fire();render(S[curLang()].ok,"ok");scanPacks();}else{render(S[curLang()].bad,"bad");}}
+ }
+ if(msg){msgEl=document.createElement("span");msgEl.className="dr-msg "+(kind||"");msgEl.id="dawnRedeemMsg";msgEl.textContent=msg;box.appendChild(msgEl);}
+}
+function mount(){
+ if(box)return true;
+ var after=null;
+ var dl=document.querySelector("[data-lang]");
+ if(dl){after=dl.closest(".langbar,.langseg,.langs,.langrow")||dl.parentElement;}
+ if(!after){var sel=document.getElementById("langSel");if(sel)after=sel;}
+ if(!after){var lb=document.querySelector(".langBtn");if(lb)after=lb.closest(".ctrls")||lb.parentElement;}
+ if(!after){after=document.querySelector("header,.topstrip,.head,.topbar");}
+ try{var gd=0;while(after&&after.parentElement&&gd<4){var ps=getComputedStyle(after.parentElement);if((ps.display==="flex"||ps.display==="inline-flex")&&ps.flexDirection.indexOf("row")===0){after=after.parentElement;gd++;}else break;}}catch(e){}
+ box=document.createElement("div");box.className="dawn-redeem";box.id="dawnRedeem";
+ if(after&&after.parentNode){after.parentNode.insertBefore(box,after.nextSibling);}
+ else{box.style.position="fixed";box.style.left="8px";box.style.bottom="8px";box.style.zIndex="9999";box.style.maxWidth="calc(100vw - 16px)";document.body.appendChild(box);}
+ render();scanPacks();
+ try{new MutationObserver(function(){scanPacks();}).observe(document.body,{childList:true,subtree:true});}catch(e){}
+ setInterval(function(){if(curLang()!==lastLang)render();},800);
+ return true;
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",function(){mount();});
+else mount();
+setTimeout(mount,600);setTimeout(mount,1800);
+})();
+</script>
+<!-- /DAWN TESTER UNLOCK -->
+
+</body>
+</html>
