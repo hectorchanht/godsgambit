@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* Gods' Gambit 天弈 — GAME FOCUS LOCK + difficulty doctrine pins (dawn-games listing audit 2026-12-07).
- *   npm test                      local copy of this repo (served on 127.0.0.1; the CDN lib 404s → vendored fallback)
+ *   npm test                      local copy of this repo (served on 127.0.0.1; the lock lib still loads from dawnstudio.app)
  *   npm run test:live             https://godsgambit.dawnstudio.app/
  *   node focus-lock-difficulty.test.mjs <url> [--shots <dir>]
  * Exit 1 on any failure. Phone viewport 390x844 with touch, system Chrome.
@@ -67,6 +67,12 @@ try {
     const page = await fresh("novice");
     const hasApi = await page.evaluate(() => !!window.TIANYI && !!window.DawnFocusLock);
     check(hasApi, "game API + shared DawnFocusLock loaded");
+    const shared = await page.evaluate(() => {
+      const srcs = [...document.scripts].map((x) => x.src).filter(Boolean);
+      return { lib: srcs.includes("https://dawnstudio.app/lib/dawn-focus-lock/v1/dawn-focus-lock.js"), copies: srcs.filter((x) => /dawn-focus-lock/.test(x) && x !== "https://dawnstudio.app/lib/dawn-focus-lock/v1/dawn-focus-lock.js").concat(/vendor\/dawn-focus-lock/.test(document.documentElement.outerHTML) ? ["vendor fallback in page"] : []),
+        mark: !!(document.getElementById("btnLock") || {}).hasAttribute && document.getElementById("btnLock").hasAttribute("data-dawn-focus-lock") };
+    });
+    check(shared.lib && shared.mark && shared.copies.length === 0, `(i) toggle is the shared lib from dawnstudio.app, no vendored/private copy (${JSON.stringify(shared.copies)})`);
     let s = await lockState(page);
     check(!!s, "(i) lock toggle #btnLock present");
     if (s) {

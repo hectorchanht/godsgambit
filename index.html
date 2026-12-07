@@ -10,7 +10,6 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Serif+TC:wght@600;900&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Sans+KR:wght@400;700&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet" />
     <script src="https://dawnstudio.app/lib/dawn-focus-lock/v1/dawn-focus-lock.js"></script>
-    <script>if(!window.DawnFocusLock) document.write('<script src="vendor/dawn-focus-lock.js"><\/script>');</script>
     <style>
       :root{
         --bg:#e9e4d8; --panel:#f7f3ea; --ink:#23201a; --ink2:#5c564a;
@@ -1219,6 +1218,14 @@
         label:function(locked){ return t(locked? "lockOn" : "lockOff"); }
       });
       LOCK.el.id="btnLock";
+    } else {
+      /* never a silent half-game: the shared lock did not load — say so in its corner; a tap reloads */
+      var lockErr=document.createElement("button"); lockErr.type="button"; lockErr.id="btnLock"; lockErr.textContent="!";
+      lockErr.title=lockErr.ariaLabel="Lock failed to load — tap to reload";
+      lockErr.style.cssText="width:44px;height:44px;flex:none;border-radius:12px;border:1px solid #e06a5a;background:rgba(16,24,20,.88);color:#e06a5a;font-weight:700";
+      lockErr.onclick=function(){ location.reload(); };
+      document.querySelector(".topbar").appendChild(lockErr);
+      console.error("godsgambit: shared Dawn Focus Lock did not load");
     }
     window.TIANYI={ S:S, MAPS:MAPS, DIFFS:DIFFS, foeStats:foeStats, lock:function(){ return LOCK; } };
 
