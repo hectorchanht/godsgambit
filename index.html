@@ -9,6 +9,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Serif+TC:wght@600;900&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Sans+KR:wght@400;700&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet" />
+    <script src="https://dawnstudio.app/lib/dawn-focus-lock/v1/dawn-focus-lock.js"></script>
+    <script>if(!window.DawnFocusLock) document.write('<script src="vendor/dawn-focus-lock.js"><\/script>');</script>
     <style>
       :root{
         --bg:#e9e4d8; --panel:#f7f3ea; --ink:#23201a; --ink2:#5c564a;
@@ -22,7 +24,7 @@
         :root{ --bg:#16181a; --panel:#212428; --ink:#ece7da; --ink2:#a89f8d; --bronze:#c2a05e; --bronze2:#d9b878; }
       }
       *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
-      html,body{margin:0;padding:0;height:100%;}
+      html,body{margin:0;padding:0;height:100%; overscroll-behavior:none;}
       body{background:var(--bg); color:var(--ink); font-family:"Noto Sans TC","Noto Sans JP","Noto Sans KR",system-ui,sans-serif;
         height:100dvh; overflow:hidden; padding:8px 10px calc(8px + env(safe-area-inset-bottom)); display:flex; flex-direction:column;}
       .wrap{max-width:560px; width:100%; margin:0 auto; flex:1; display:flex; flex-direction:column; min-height:0;}
@@ -48,6 +50,11 @@
       .topbar{display:flex; flex-wrap:nowrap; gap:5px; align-items:center; margin-bottom:5px;}
       .topbar .spacer{flex:1;}
       #mapName{overflow:hidden; text-overflow:ellipsis; min-width:0;}
+      /* GAME FOCUS LOCK (shared DawnFocusLock v1) — top-right corner of the HUD, jade when locked */
+      .topbar .dawn-lock-toggle{--dfl-on:var(--jade-d); --dfl-on-ink:#fff; background:var(--panel); border:1.5px solid var(--bronze); color:var(--ink);}
+      /* turn / stage cue: pulses the HUD pill (off the board, no layout shift) instead of a banner over the play surface */
+      .pill.cue{animation:pillcue .9s ease-out;}
+      @keyframes pillcue{0%{box-shadow:0 0 0 0 var(--gold);}40%{box-shadow:0 0 0 4px var(--gold);}100%{box-shadow:0 0 0 0 transparent;}}
       .toolbtn{min-height:36px; padding:4px 10px; border-radius:8px; border:1.5px solid var(--bronze); background:var(--panel); color:var(--ink); font-weight:700; font-size:12.5px; white-space:nowrap;}
       /* squad strip */
       .squad{display:grid; grid-template-columns:repeat(4,1fr); gap:5px; margin-bottom:6px;}
@@ -64,7 +71,7 @@
       .mpill .num{font-size:10.5px;}
       /* board */
       .boardzone{flex:1; display:flex; align-items:center; justify-content:center; min-height:0;}
-      .boardwrap{position:relative; background:var(--board); border:3px solid var(--bronze); border-radius:14px; padding:5px; box-shadow:0 6px 0 #00000022;
+      .boardwrap{position:relative; touch-action:manipulation; overscroll-behavior:contain; background:var(--board); border:3px solid var(--bronze); border-radius:14px; padding:5px; box-shadow:0 6px 0 #00000022;
         width:min(100%, calc((100dvh - 448px) * 1.3333)); min-width:228px;}
       .board{display:grid; grid-template-columns:repeat(8,1fr); gap:3px; position:relative;}
       .board.shake{animation:shk .18s linear;}
@@ -151,11 +158,6 @@
       /* --- tile intro + banners --- */
       .tile.intro{animation:tilein .38s ease-out both;}
       @keyframes tilein{0%{transform:scale(.6); opacity:.2; filter:brightness(2);}100%{transform:scale(1); opacity:1; filter:none;}}
-      .boardBanner{position:absolute; left:50%; top:42%; transform:translate(-50%,-50%); z-index:20; pointer-events:none; background:#111d; color:#fff; border:2px solid var(--gold); border-radius:12px; padding:8px 20px; text-align:center; opacity:0; white-space:nowrap; max-width:94%;}
-      .boardBanner.show{animation:bannerin 1.15s ease-out forwards;}
-      .boardBanner .bb1{font-family:"Noto Serif TC",serif; font-weight:900; font-size:clamp(17px,5.4vw,24px); letter-spacing:.14em; display:block;}
-      .boardBanner .bb2{font-size:11.5px; color:#ffe9a8; display:block; margin-top:1px;}
-      @keyframes bannerin{0%{opacity:0; transform:translate(-50%,-50%) scale(.7);}14%{opacity:1; transform:translate(-50%,-50%) scale(1.06);}22%{transform:translate(-50%,-50%) scale(1);}78%{opacity:1;}100%{opacity:0; transform:translate(-50%,-58%) scale(1);}}
       /* --- title screen --- */
       .titleOv{background:radial-gradient(ellipse at 50% 32%, #2b2f2acc, #0d0f0ef5);}
       .titleCard{text-align:center; max-width:440px; width:100%; color:#ece7da; padding:10px;}
@@ -167,6 +169,8 @@
       .stageRow{display:flex; gap:7px; justify-content:center; margin:13px 0 4px; flex-wrap:wrap;}
       .stageBtn{min-height:42px; padding:6px 12px; border-radius:10px; border:2px solid #8a6b34; background:#212428; color:#ece7da; font-weight:900; font-size:13.5px;}
       .stageBtn.on{border-color:var(--gold); background:#3a2f14; color:#ffe9a8; box-shadow:0 0 12px #d9a44166;}
+      .stageBtn.hell{border-color:#7c3535;} .stageBtn.hell.on{border-color:#ff6b57; background:#4a1712; color:#ffd2c8; box-shadow:0 0 14px #ff6b5766;}
+      .diffNote{color:#cbbd97; font-size:12px; margin:4px 0 0; min-height:1.5em;}
       .titleFade{animation:titlefade .6s ease-out both;}
       @keyframes titlefade{from{opacity:0; transform:translateY(12px);}to{opacity:1; transform:none;}}
       /* --- victory ceremony --- */
@@ -263,7 +267,6 @@
         <div class="boardwrap" id="boardwrap">
           <div class="board" id="board"></div>
           <div class="poplayer" id="poplayer"></div>
-          <div class="boardBanner" id="boardBanner"></div>
         </div>
       </div>
 
@@ -283,6 +286,9 @@
         </div>
         <p id="selStageLabel" style="color:#cbbd97; font-size:12.5px; margin:10px 0 0;"></p>
         <div class="stageRow" id="stageRow"></div>
+        <p id="selDiffLabel" style="color:#cbbd97; font-size:12.5px; margin:10px 0 0;"></p>
+        <div class="stageRow" id="diffRow" style="margin-top:8px;"></div>
+        <p class="diffNote num" id="diffNote"></p>
         <div class="btnrow" style="max-width:300px; margin:12px auto 0;"><button class="btn goldb" id="btnStart" type="button" style="min-height:50px; font-size:17px;"></button></div>
       </div>
     </div></div>
@@ -318,6 +324,7 @@
       cerFormula:"評級計法：全員生還兼回合 ≤ 基準+1 = S；生還 ≥3 隻 = A；≥2 隻 = B；其餘 = C。本關基準 {p} 回合。",
       cerFormulaAll:"評級計法：全員生還兼總回合 ≤ 27 = S；生還 ≥3 隻 = A；≥2 隻 = B；其餘 = C。三關基準共 25 回合。",
       stageWord:"關", turnBannerP:"我方行動", turnBannerF:"敵方行動",
+      selDiff:"揀難度（敵方數值同過關休整）", diff_novice:"入門", diff_asura:"修羅", diff_hell:"地獄", diffNote:"敵 HP ×{h}・攻擊 +{a}・移動 +{m}・過關休整 HP +{r}", lockOn:"已鎖定棋盤（撳一下解鎖）", lockOff:"未鎖定（撳一下鎖定棋盤）",
       healNote:"戰後休整：生還者 HP +{h}，其餘 HP 原樣帶入下一關（唔會回滿）。倒下者以 1 HP 歸隊。",
       nextBtn:"入下一關", againBtn:"再弈一局", fallen:"倒下（下關以 1 HP 歸隊）",
       loseT:"全員倒下", loseHint:"以本關開局 HP 重試呢一關 — 帶入嚟嘅傷唔會俾你賴走，企位同克制要重新諗。",
@@ -355,6 +362,7 @@
       cerFormula:"Rating: all 4 alive and turns ≤ par+1 = S; ≥3 alive = A; ≥2 = B; else C. Par for this stage: {p} turns.",
       cerFormulaAll:"Rating: all 4 alive and total turns ≤ 27 = S; ≥3 alive = A; ≥2 = B; else C. Combined par: 25 turns.",
       stageWord:"Stage", turnBannerP:"Your move", turnBannerF:"Enemy turn",
+      selDiff:"Difficulty (enemy numbers & stage rest)", diff_novice:"Novice", diff_asura:"Asura", diff_hell:"Hell 地獄", diffNote:"Enemy HP ×{h} · ATK +{a} · MOV +{m} · stage rest HP +{r}", lockOn:"Board locked (tap to unlock)", lockOff:"Unlocked (tap to lock the board)",
       healNote:"Field rest: survivors +{h} HP; all other HP carries into the next stage as-is (no full heal). The fallen return at 1 HP.",
       nextBtn:"Next stage:", againBtn:"Play again", fallen:"Down (returns at 1 HP next stage)",
       loseT:"Squad wiped", loseHint:"Retry this stage at its starting HP — carried wounds stay; rethink positioning and matchups.",
@@ -392,6 +400,7 @@
       cerFormula:"評価：全員生存かつターン ≤ 基準+1 = S；生存 ≥3 = A；≥2 = B；他は C。この関の基準は {p} ターン。",
       cerFormulaAll:"評価：全員生存かつ総ターン ≤ 27 = S；生存 ≥3 = A；≥2 = B；他は C。三関の基準合計 25 ターン。",
       stageWord:"関", turnBannerP:"自軍の番", turnBannerF:"敵の番",
+      selDiff:"難易度（敵の数値と休整）", diff_novice:"入門", diff_asura:"修羅", diff_hell:"地獄", diffNote:"敵 HP ×{h}・攻撃 +{a}・移動 +{m}・関の休整 HP +{r}", lockOn:"盤面ロック中（タップで解除）", lockOff:"ロック解除中（タップで盤面をロック）",
       healNote:"戦後休整：生存者 HP +{h}、他はそのまま次関へ（全回復なし）。倒れた者は 1 HP で復帰。",
       nextBtn:"次の関へ", againBtn:"もう一局", fallen:"戦闘不能（次関 1 HP で復帰）",
       loseT:"全員戦闘不能", loseHint:"この関の開始 HP で再挑戦 — 持ち越した傷は消えない。位置と相性を練り直そう。",
@@ -429,6 +438,7 @@
       cerFormula:"등급: 전원 생존 + 턴 ≤ 기준+1 = S; 생존 ≥3 = A; ≥2 = B; 나머지 C. 이 관문 기준 {p}턴.",
       cerFormulaAll:"등급: 전원 생존 + 총 턴 ≤ 27 = S; 생존 ≥3 = A; ≥2 = B; 나머지 C. 3관문 기준 합계 25턴.",
       stageWord:"관문", turnBannerP:"아군 행동", turnBannerF:"적 행동",
+      selDiff:"난이도 (적 수치와 휴식)", diff_novice:"입문", diff_asura:"수라", diff_hell:"지옥 地獄", diffNote:"적 HP ×{h} · 공격 +{a} · 이동 +{m} · 관문 휴식 HP +{r}", lockOn:"보드 잠금 중 (탭하면 해제)", lockOff:"잠금 해제 (탭하면 보드 잠금)",
       healNote:"전투 후 휴식: 생존자 HP +{h}, 나머지는 그대로 다음 관문으로 (전회복 없음). 쓰러진 유닛은 1 HP로 복귀.",
       nextBtn:"다음 관문:", againBtn:"다시 한 판", fallen:"쓰러짐 (다음 관문 1 HP 복귀)",
       loseT:"전원 쓰러짐", loseHint:"이 관문 시작 HP로 재도전 — 이어받은 상처는 사라지지 않는다. 위치와 상성을 다시 짜자.",
@@ -480,8 +490,20 @@
                {nkey:"ishioni",el:"土",hp:34,atk:10,mov:2,rng:1,face:"石",x:6,y:4} ]}
     ];
 
+    /* ================= DIFFICULTY (player-chosen on the title; the numbers are the rule) ================= */
+    // hpMul: enemy max HP ×; atkAdd / movAdd: enemy ATK / MOV +; rest: survivors' HP restored between stages.
+    var DIFFS={
+      novice:{key:"novice", hpMul:1,    atkAdd:0, movAdd:0, rest:5},
+      asura: {key:"asura",  hpMul:1.25, atkAdd:1, movAdd:0, rest:3},
+      hell:  {key:"hell",   hpMul:1.5,  atkAdd:2, movAdd:1, rest:0}
+    };
+    var DIFF_ORDER=["novice","asura","hell"];
+    function foeStats(f, d){ return {hp:Math.round(f.hp*d.hpMul), atk:f.atk+d.atkAdd, mov:f.mov+d.movAdd}; }
+    var PENDING_DIFF="novice";
+    try{ var sd=localStorage.getItem("tianyi-diff"); if(DIFFS[sd]) PENDING_DIFF=sd; }catch(e){}
+
     /* ================= STATE ================= */
-    var S={ mapIdx:0, turn:1, phase:"player", busy:false, units:[], selected:null, forecast:null, foePeek:null, mapStartHP:{}, totalTurns:0, logEvents:[] };
+    var S={ diff:DIFFS[PENDING_DIFF], mapIdx:0, turn:1, phase:"player", busy:false, units:[], selected:null, forecast:null, foePeek:null, mapStartHP:{}, totalTurns:0, logEvents:[] };
     var squadHP={}; SQUAD_DEF.forEach(function(d){ squadHP[d.key]=d.hp; });
 
     function terrainAt(m,x,y){ return MAPS[m].terrain[y].charAt(x); }
@@ -502,7 +524,8 @@
           x:map.starts[i][0], y:map.starts[i][1], hasMoved:false, hasActed:false, burn:0, root:false});
       });
       map.foes.forEach(function(f,i){
-        S.units.push({id:"f"+idx+"_"+i, side:"foe", nkey:f.nkey, el:f.el, hp:f.hp, maxHp:f.hp, atk:f.atk, mov:f.mov, rng:f.rng, face:f.face,
+        var fs=foeStats(f, S.diff);
+        S.units.push({id:"f"+idx+"_"+i, side:"foe", nkey:f.nkey, el:f.el, hp:fs.hp, maxHp:fs.hp, atk:fs.atk, mov:fs.mov, rng:f.rng, face:f.face,
           x:f.x, y:f.y, hasMoved:false, hasActed:false, burn:0, root:false, boss:!!f.boss});
       });
       S.mapStartHP={}; allies().forEach(function(u){ S.mapStartHP[u.key]=u.hp; });
@@ -510,7 +533,7 @@
       render();
       boardIntro();
       var ts=document.getElementById("titleScreen");
-      if(!ts || !ts.classList.contains("show")) showBanner(t("m"+idx), tf("mapOf",{a:idx+1})+" — "+t("m"+idx+"s"));
+      if(!ts || !ts.classList.contains("show")){ hudCue("mapPill"); if(LOCK) LOCK.roundStart(); }
     }
 
     /* ================= RULES (single source: forecast == execution) ================= */
@@ -719,10 +742,12 @@
     }
 
     /* ================= BANNERS / INTRO ================= */
-    function showBanner(main, sub){
-      var b=document.getElementById("boardBanner");
-      b.innerHTML="<span class='bb1'>"+main+"</span>"+(sub?"<span class='bb2'>"+sub+"</span>":"");
-      b.classList.remove("show"); void b.offsetWidth; b.classList.add("show");
+    // Nothing appears over the play surface mid-round: turn / stage changes pulse a HUD pill instead
+    // (the pill text already names the phase and stage). Focus-lock doctrine 2026-12-07.
+    var LOCK=null;
+    function hudCue(id){
+      var p=document.getElementById(id); if(!p) return;
+      p.classList.remove("cue"); void p.offsetWidth; p.classList.add("cue");
     }
     function boardIntro(){
       var tiles=document.querySelectorAll(".tile");
@@ -794,7 +819,7 @@
       if(S.busy) return;
       S.phase="foe"; S.selected=null; S.forecast=null; S.foePeek=null;
       document.getElementById("wrap").classList.add("phase-foe");
-      showBanner(t("turnBannerF"), t("turn")+" "+S.turn); beep(196,0.14,"sawtooth",0.05);
+      hudCue("phasePill"); beep(196,0.14,"sawtooth",0.05);
       foes().forEach(function(u){ if(u.burn>0 && u.hp>0){ u.hp=Math.max(0,u.hp-u.burn); log("burn",{nK:u.nkey, x:u.burn}); u.burn=0; if(u.hp<=0) log("down",{nK:u.nkey}); } });
       render();
       if(checkEnd()) return;
@@ -837,12 +862,12 @@
     function endEnemyPhase(){
       document.getElementById("wrap").classList.remove("phase-foe");
       S.phase="player"; S.turn++; S.totalTurns++;
-      showBanner(t("turnBannerP"), t("turn")+" "+S.turn); beep(523,0.1,"triangle",0.05);
+      beep(523,0.1,"triangle",0.05);
       allies().forEach(function(u){
         u.hasMoved=false; u.hasActed=false;
         if(u.burn>0 && u.hp>0){ u.hp=Math.max(0,u.hp-u.burn); log("burn",{nK:u.nkey, x:u.burn}); u.burn=0; if(u.hp<=0) log("down",{nK:u.nkey}); }
       });
-      render(); checkEnd();
+      render(); hudCue("phasePill"); checkEnd();
     }
 
     /* ================= WIN / LOSE ================= */
@@ -881,13 +906,14 @@
       document.querySelectorAll(".cerNum").forEach(function(el){ el.textContent=el.getAttribute("data-final"); });
     }
     function onWin(){
+      if(LOCK) LOCK.roundEnd();
       var aliveN=allies().length;
       var finalStage=S.mapIdx>=2;
       var turnsUsed= finalStage? (S.totalTurns+1) : S.turn;
       var par= finalStage? 25 : PAR_TURNS[S.mapIdx];
       var grade=gradeFor(aliveN, turnsUsed, par);
       S.units.filter(function(u){return u.side==="ally";}).forEach(function(u){ squadHP[u.key]= u.hp>0? u.hp:1; });
-      var heal= finalStage? 0 : 5;
+      var heal= finalStage? 0 : S.diff.rest;
       if(!finalStage) S.units.filter(function(u){return u.side==="ally";}).forEach(function(u){ squadHP[u.key]= u.hp>0? Math.min(u.maxHp,u.hp+heal):1; });
       var html="<div class='ceremony' id='ceremony'>"+
         "<span class='bigonom'>"+(finalStage?"勝!":"ドン!")+"</span><h2>"+(finalStage? t("allWin") : tf("winT",{a:S.mapIdx+1}))+"</h2>"+
@@ -909,6 +935,7 @@
       render();
     }
     function onLose(){
+      if(LOCK) LOCK.roundEnd();
       showOverlay("<span class='bigonom'>敗…</span><h2>"+t("loseT")+"</h2>"+
         "<p class='hint'>"+t("loseHint")+"</p>"+
         "<div class='btnrow'><button class='btn danger' onclick='retryMap()'>"+t("retryBtn")+"</button><button class='btn' onclick='restartCampaign()'>"+t("restartBtn")+"</button></div>");
@@ -958,12 +985,18 @@
       document.getElementById("stageRow").innerHTML=[0,1,2].map(function(i){
         return "<button class='stageBtn"+(PENDING_STAGE===i?" on":"")+"' data-stage='"+i+"' type='button'>"+t("stageWord")+" "+(i+1)+" · "+t("m"+i)+"</button>";
       }).join("");
+      document.getElementById("selDiffLabel").textContent=t("selDiff");
+      document.getElementById("diffRow").innerHTML=DIFF_ORDER.map(function(k){
+        return "<button class='stageBtn"+(k==="hell"?" hell":"")+(PENDING_DIFF===k?" on":"")+"' data-diff='"+k+"' aria-pressed='"+(PENDING_DIFF===k)+"' type='button'>"+t("diff_"+k)+"</button>";
+      }).join("");
+      var pd=DIFFS[PENDING_DIFF];
+      document.getElementById("diffNote").textContent=tf("diffNote",{h:pd.hpMul, a:pd.atkAdd, m:pd.movAdd, r:pd.rest});
       var tl=document.querySelectorAll("#titleLang button");
       for(var i=0;i<tl.length;i++) tl[i].classList.toggle("on", tl[i].getAttribute("data-lang")===LANG);
     }
     function render(){
       renderChrome();
-      document.getElementById("mapPill").textContent=tf("mapOf",{a:S.mapIdx+1});
+      document.getElementById("mapPill").textContent=(S.diff.key!=="novice"? t("diff_"+S.diff.key)+" · " : "")+tf("mapOf",{a:S.mapIdx+1});
       document.getElementById("mapName").textContent= window.innerWidth<480 ? t("m"+S.mapIdx) : t("m"+S.mapIdx)+"｜"+t("m"+S.mapIdx+"s");
       document.getElementById("turnNum").textContent=S.turn;
       var ph=document.getElementById("phasePill");
@@ -1145,6 +1178,7 @@
       // re-log the stage start line in the new language is unnecessary; existing events re-render via logText for start/hit templates except names baked in hit events.
       render();
       renderLogLine();
+      if(LOCK) LOCK.relabel();
     }
     document.getElementById("langbar").addEventListener("click", function(e){
       var b=e.target.closest("button"); if(!b) return;
@@ -1159,8 +1193,15 @@
       var b=e.target.closest("button"); if(!b) return;
       PENDING_STAGE=+b.getAttribute("data-stage"); beep(660,0.04,"triangle",0.03); renderTitle();
     });
+    document.getElementById("diffRow").addEventListener("click", function(e){
+      var b=e.target.closest("button"); if(!b || !DIFFS[b.getAttribute("data-diff")]) return;
+      PENDING_DIFF=b.getAttribute("data-diff"); beep(660,0.04,"triangle",0.03);
+      try{ localStorage.setItem("tianyi-diff", PENDING_DIFF); }catch(e2){}
+      renderTitle();
+    });
     document.getElementById("btnStart").addEventListener("click", function(){
       document.getElementById("titleScreen").classList.remove("show");
+      S.diff=DIFFS[PENDING_DIFF];
       beep(784,0.09,"triangle",0.05); setTimeout(function(){ beep(1046,0.12,"triangle",0.05); }, 90);
       SQUAD_DEF.forEach(function(d){ squadHP[d.key]=d.hp; }); S.totalTurns=0; S.logEvents=[];
       loadMap(PENDING_STAGE, squadHP);
@@ -1168,6 +1209,18 @@
     document.getElementById("btnWheel").addEventListener("click", sheetWheel);
     document.getElementById("btnHow").addEventListener("click", sheetHow);
     document.getElementById("btnLog").addEventListener("click", sheetLog);
+
+    /* GAME FOCUS LOCK (Hector GOLD 2026-11-21) — the one shared Dawn component (DawnFocusLock v1).
+       Top-right of the HUD bar above the board, 44px hit / 22px padlock showing the current state;
+       one tap toggles; a stage (round) start auto-locks; a win / loss card releases it. */
+    if(window.DawnFocusLock){
+      LOCK=DawnFocusLock.mount(document.querySelector(".topbar"), {
+        inline:true, surface:document.getElementById("wrap"),
+        label:function(locked){ return t(locked? "lockOn" : "lockOff"); }
+      });
+      LOCK.el.id="btnLock";
+    }
+    window.TIANYI={ S:S, MAPS:MAPS, DIFFS:DIFFS, foeStats:foeStats, lock:function(){ return LOCK; } };
 
     loadMap(0, squadHP);
     </script>
