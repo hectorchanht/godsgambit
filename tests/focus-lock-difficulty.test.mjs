@@ -56,7 +56,7 @@ const lockState = (page) => page.evaluate(() => {
   const svg = b.querySelector("svg"), r = b.getBoundingClientRect(), ir = svg ? svg.getBoundingClientRect() : { width: 0, height: 0 };
   return { state: b.getAttribute("data-state"), icon: svg && svg.getAttribute("data-state"), pressed: b.getAttribute("aria-pressed"),
     w: r.width, h: r.height, iw: ir.width, ih: ir.height, top: r.top, right: innerWidth - r.right, inHud: !!b.closest(".topbar"),
-    aboveBoard: r.bottom <= document.getElementById("squad").getBoundingClientRect().top + 1,
+    aboveBoard: r.bottom <= document.getElementById("boardwrap").getBoundingClientRect().top + 1,
     locked: window.TIANYI && window.TIANYI.lock() ? window.TIANYI.lock().locked() : null };
 });
 const boardRect = (page) => page.evaluate(() => { const r = document.getElementById("boardwrap").getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map((v) => Math.round(v * 10) / 10).join(","); });
@@ -79,7 +79,7 @@ try {
       check(s.inHud, "(i) toggle sits in the HUD bar above the board");
       check(s.w >= 44 && s.h >= 44, `(i) hit area >=44px (${s.w}x${s.h})`);
       check(s.iw >= 22 && s.ih >= 22, `(i) icon >=22px (${s.iw}x${s.ih})`);
-      check(s.right < 40 && s.aboveBoard, `(i) top-right corner of the game HUD, above squad + board (top ${Math.round(s.top)}, right gap ${Math.round(s.right)})`);
+      check(s.right < 40 && s.aboveBoard, `(i) top-right corner of the game HUD, above the board (top ${Math.round(s.top)}, right gap ${Math.round(s.right)})`);
       check(s.state === "unlocked", "(iii) on the title screen (no round yet) the lock is open");
     }
     await page.click("#btnStart");
@@ -161,7 +161,7 @@ try {
   /* ---------------- (iv): top difficulty changes the named numbers ---------------- */
   {
     const page = await fresh("novice");
-    const labels = await page.$$eval("#diffRow button", (bs) => bs.map((b) => b.getAttribute("data-diff") + "=" + b.textContent));
+    const labels = await page.$$eval("#diffRow button", (bs) => bs.map((b) => b.getAttribute("data-diff") + "=" + b.getAttribute("aria-label")));
     check(labels.length === 3 && labels[2].startsWith("hell=") && labels[2].includes("地獄"), `(iv) title offers 3 tiers, top = 地獄 (${labels.join(", ")})`);
     await page.click("#diffRow button[data-diff=hell]");
     const note = await page.textContent("#diffNote");
@@ -173,13 +173,13 @@ try {
       const live = T.S.units.filter((u) => u.side === "foe");
       return { key: T.S.diff.key, rest: T.S.diff.rest, novRest: T.DIFFS.novice.rest,
         rows: live.map((u, i) => ({ n: u.nkey, hp: u.hp, maxHp: u.maxHp, atk: u.atk, mov: u.mov, bhp: base[i].hp, batk: base[i].atk, bmov: base[i].mov })),
-        pill: document.getElementById("mapPill").textContent };
+        pill: document.getElementById("mapPill").getAttribute("aria-label"), stars: document.querySelectorAll("#mapPill [data-glyph=star]").length };
     });
     check(r.key === "hell", "(iv) run started on 地獄");
     const allRight = r.rows.length === 3 && r.rows.every((x) => x.hp === Math.round(x.bhp * 1.5) && x.maxHp === x.hp && x.atk === x.batk + 2 && x.mov === x.bmov + 1);
     check(allRight, `(iv) enemy HP ×1.5 / ATK +2 / MOV +1 on the live board (${r.rows.map((x) => `${x.n} ${x.bhp}→${x.hp} ${x.batk}→${x.atk} ${x.bmov}→${x.mov}`).join("; ")})`);
     check(r.rest === 0 && r.novRest === 5, `(iv) stage rest heal 5 → 0 on 地獄`);
-    check(r.pill.includes("地獄"), `(iv) HUD names the difficulty ("${r.pill}")`);
+    check(r.pill.includes("地獄") && r.stars === 3, `(iv) HUD shows the difficulty: 3 stars, named for screen readers ("${r.pill}")`);
     await page.close();
     const p2 = await fresh("novice");
     await p2.click("#btnStart");

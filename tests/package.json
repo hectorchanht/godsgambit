@@ -3,8 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node indexing.test.mjs && node favicon.test.mjs && node focus-lock-difficulty.test.mjs",
-    "test:live": "node focus-lock-difficulty.test.mjs --live",
+    "test": "node indexing.test.mjs && node favicon.test.mjs && node focus-lock-difficulty.test.mjs && node icon-law.test.mjs",
+    "test:live": "node focus-lock-difficulty.test.mjs --live && node icon-law.test.mjs https://godsgambit.dawnstudio.app/",
+    "test:icon-law": "node icon-law.test.mjs",
     "test:screen-first": "node screen-first.mjs",
     "test:favicon": "node favicon.test.mjs",
     "test:indexing": "node indexing.test.mjs"

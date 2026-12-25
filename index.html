@@ -14,6 +14,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Serif+TC:wght@600;900&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Sans+KR:wght@400;700&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet" />
     <script src="https://dawnstudio.app/lib/dawn-focus-lock/v1/dawn-focus-lock.js"></script>
+    <!-- every sign on a game surface comes from the shared Dawn Glyph Lib (icon law, conv-1771): never draw one here -->
+    <script src="https://dawnstudio.app/lib/dawn-glyph/v1/dawn-glyph.js?v=1.10.0"></script>
     <style>
       :root{
         --bg:#e9e4d8; --panel:#f7f3ea; --ink:#23201a; --ink2:#5c564a;
@@ -28,80 +30,67 @@
       }
       *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
       html,body{margin:0;padding:0;height:100%; overscroll-behavior:none;}
-      body{background:var(--bg); color:var(--ink); font-family:"Noto Sans TC","Noto Sans JP","Noto Sans KR",system-ui,sans-serif;
-        height:100dvh; overflow:hidden; padding:8px 10px calc(8px + env(safe-area-inset-bottom)); display:flex; flex-direction:column;}
-      .wrap{max-width:560px; width:100%; margin:0 auto; flex:1; display:flex; flex-direction:column; min-height:0;}
-      button{font-family:inherit; cursor:pointer;}
+      body{background:var(--bg); color:var(--ink); font-family:"Noto Sans TC","Noto Sans JP","Noto Sans KR",system-ui,sans-serif; height:100dvh; overflow:hidden;}
+      ::selection{background:var(--gold); color:#241a05;}
+      :focus-visible{outline:3px solid var(--gold); outline-offset:2px;}
+      /* one column: HUD bar 56px, board, dock 72px. The board gets everything that is left. */
+      .wrap{width:100%; height:100%; display:flex; flex-direction:column; min-height:0;}
+      button{font-family:inherit; cursor:pointer; touch-action:manipulation;}
       .num{font-family:"DotGothic16","Noto Sans TC",monospace; letter-spacing:.02em;}
-      /* header */
-      .head{display:flex; align-items:center; gap:8px;}
-      h1{font-family:"Noto Serif TC",serif; font-weight:900; font-size:21px; margin:0; letter-spacing:.12em; white-space:nowrap;}
-      .sub{color:var(--ink2); font-size:11.5px; margin:2px 0 6px; line-height:1.5;}
-      .toolsrow{display:flex; gap:5px; margin-bottom:6px;}
-      .toolsrow .toolbtn{flex:1;}
-      .langbar{margin-left:auto; display:flex; gap:4px; flex:none;}
-      .langbar button{min-height:36px; min-width:40px; padding:4px 8px; border-radius:8px; border:1.5px solid var(--bronze); background:var(--panel); color:var(--ink); font-weight:700; font-size:13px;}
+      .dg{display:block; flex:none;}
+      .sr{position:absolute; width:1px; height:1px; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap;}
+      .langbar{display:flex; gap:4px; flex:none; justify-content:center;}
+      .langbar button{min-height:44px; min-width:44px; padding:4px 10px; border-radius:8px; border:1.5px solid var(--bronze); background:var(--panel); color:var(--ink); font-weight:700; font-size:14px;}
       .langbar button.on{background:var(--jade-d); border-color:var(--jade-d); color:#fff;}
-      /* pills */
-      .pill{display:inline-flex; align-items:center; gap:4px; background:var(--ink); color:var(--bg); border-radius:999px; padding:2px 9px; font-size:12.5px; font-weight:700; line-height:1.55; white-space:nowrap;}
+      /* pills: a sign and a number; the words are the aria-label */
+      .pill{display:inline-flex; align-items:center; gap:4px; background:var(--ink); color:var(--bg); border-radius:999px; padding:3px 10px; font-size:15px; font-weight:700; line-height:1.5; white-space:nowrap;}
       .pill.light{background:var(--panel); color:var(--ink); border:1.5px solid var(--bronze);}
-      .pill.jade{background:var(--jade); color:#fff;}
+      .pill.jade{background:var(--jade-d); color:#fff;}
       .pill.red{background:var(--danger); color:#fff;}
       .pill.gold{background:var(--gold); color:#241a05;}
-      .el{display:inline-flex; align-items:center; justify-content:center; width:21px; height:21px; border-radius:50%; color:#fff; font-family:"Noto Serif TC",serif; font-weight:900; font-size:12.5px; flex:none;}
-      .el-金{background:var(--el-metal);} .el-木{background:var(--el-wood);} .el-水{background:var(--el-water);} .el-火{background:var(--el-fire);} .el-土{background:var(--el-earth);}
-      .topbar{display:flex; flex-wrap:nowrap; gap:5px; align-items:center; margin-bottom:5px;}
+      .el{display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; border-radius:50%; color:#fff; --glyph-ink:#0006; flex:none; vertical-align:middle;}
+      .el-金{background:#8a6c10;} .el-木{background:#2f7a3a;} .el-水{background:#2b6690;} .el-火{background:#b8401f;} .el-土{background:#7d6039;}
+      /* 56px from the first frame: the ⚙ lib grows a shorter row after load, which would move the board */
+      .topbar{display:flex; flex-wrap:nowrap; gap:6px; align-items:center; flex:none; height:calc(56px + env(safe-area-inset-top,0px)); padding:env(safe-area-inset-top,0px) 8px 0 60px;}
       .topbar .spacer{flex:1;}
-      #mapName{overflow:hidden; text-overflow:ellipsis; min-width:0;}
-      /* GAME FOCUS LOCK (shared DawnFocusLock v1) — top-right corner of the HUD, jade when locked */
+      .topbar .stars{display:inline-flex; margin-left:2px;}
       .topbar .dawn-lock-toggle{--dfl-on:var(--jade-d); --dfl-on-ink:#fff; background:var(--panel); border:1.5px solid var(--bronze); color:var(--ink);}
       /* turn / stage cue: pulses the HUD pill (off the board, no layout shift) instead of a banner over the play surface */
       .pill.cue{animation:pillcue .9s ease-out;}
       @keyframes pillcue{0%{box-shadow:0 0 0 0 var(--gold);}40%{box-shadow:0 0 0 4px var(--gold);}100%{box-shadow:0 0 0 0 transparent;}}
-      .toolbtn{min-height:36px; padding:4px 10px; border-radius:8px; border:1.5px solid var(--bronze); background:var(--panel); color:var(--ink); font-weight:700; font-size:12.5px; white-space:nowrap;}
-      /* squad strip */
-      .squad{display:grid; grid-template-columns:repeat(4,1fr); gap:5px; margin-bottom:6px;}
-      .sq{background:var(--panel); border:1.5px solid var(--bronze); border-radius:9px; padding:4px 4px 5px; text-align:center; min-width:0;}
-      .sq.dead{opacity:.38; filter:grayscale(1);}
-      .sq.acted{opacity:.55;}
-      .sq .nm{font-family:"Noto Serif TC",serif; font-weight:900; font-size:11.5px; white-space:nowrap; overflow:hidden;}
-      .sq .nm .el{width:16px; height:16px; font-size:10px;}
-      .sq .hpbar{height:5px; background:#0003; border-radius:99px; margin:4px 0; overflow:hidden;}
-      .sq .hpbar i{display:block; height:100%; background:var(--jade); border-radius:99px; transition:width .35s ease;}
-      .sq.low .hpbar i{background:var(--danger);}
-      .minipills{display:flex; flex-wrap:wrap; gap:3px; justify-content:center;}
-      .mpill{display:inline-flex; gap:2px; background:var(--ink); color:var(--bg); border-radius:999px; padding:0 6px; font-size:10px; font-weight:700; line-height:1.7; white-space:nowrap;}
-      .mpill .num{font-size:10.5px;}
-      /* board */
-      .boardzone{flex:1; display:flex; align-items:center; justify-content:center; min-height:0;}
-      .boardwrap{position:relative; touch-action:manipulation; overscroll-behavior:contain; background:var(--board); border:3px solid var(--bronze); border-radius:14px; padding:5px; box-shadow:0 6px 0 #00000022;
-        width:min(100%, calc((100dvh - 448px) * 1.3333)); min-width:228px;}
-      .board{display:grid; grid-template-columns:repeat(8,1fr); gap:3px; position:relative;}
+      /* board: 8x6 in the rules; a portrait screen shows it turned, own side at the bottom, so a tile is a thumb wide */
+      .boardzone{flex:1; display:flex; align-items:center; justify-content:center; min-height:0; background:var(--board);}
+      .boardwrap{position:relative; touch-action:manipulation; overscroll-behavior:contain; flex:none;}
+      .board{display:grid; position:relative; background:var(--board);}
       .board.shake{animation:shk .18s linear;}
       @keyframes shk{0%{transform:translate(0,0)}25%{transform:translate(-4px,2px)}50%{transform:translate(4px,-2px)}75%{transform:translate(-3px,-1px)}100%{transform:translate(0,0)}}
-      .tile{position:relative; aspect-ratio:1/1; background:var(--tile); border-radius:6px; border:1px solid var(--line); display:flex; align-items:center; justify-content:center; padding:0; min-height:0; width:100%;}
-      .tile.alt{background:var(--tile2);}
-      .tile.forest{background:#33503a;} .tile.rock{background:#55504a;} .tile.water{background:#274b63;}
-      .tile .terr{position:absolute; top:1px; left:3px; font-size:10px; color:#ffffffa8; font-family:"Noto Serif TC",serif;}
-      .tile.move{box-shadow:inset 0 0 0 3px var(--move); background:#3d5a74; cursor:pointer;}
-      .tile.atk{box-shadow:inset 0 0 0 3px var(--atk); cursor:pointer;}
+      .tile{position:relative; background:var(--tile); background-clip:padding-box; border-radius:8px; border:1.5px solid var(--board); display:flex; align-items:center; justify-content:center; padding:0; min-width:0; min-height:0; width:100%; height:100%; color:#fff;}
+      .tile.alt{background-color:var(--tile2);}
+      .tile.forest{background-color:#2c4a34;} .tile.rock{background-color:#2a2c28;} .tile.water{background-color:#1f4259;}
+      .tile .terr{color:#6fa07a; display:block;} .tile.rock .terr{color:#8b857a; --glyph-ink:#2a2c28;} .tile.water .terr{color:#6aa5c7;}
+      .tile.held .terr{position:absolute; top:1px; left:50%; transform:translateX(-50%);}
+      .tile.move{box-shadow:inset 0 0 0 3px #7cc0ea; background-color:#345a78; cursor:pointer;}
+      .tile.atk{box-shadow:inset 0 0 0 3px #ff7a68; background-color:#5a2a26; cursor:pointer;}
       .tile.sel{box-shadow:inset 0 0 0 3px var(--gold);}
-      .tile.threat{box-shadow:inset 0 0 0 2px #c0453a88;}
+      .tile.threat{box-shadow:inset 0 0 0 2px #ff7a68aa;}
       /* unit token + animation states */
-      .unit{position:relative; width:86%; aspect-ratio:1/1; border-radius:8px; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#fff; border:2px solid #00000055; box-shadow:0 2px 0 #00000066; pointer-events:none; will-change:transform,filter;}
-      .unit .face{font-family:"Noto Serif TC",serif; font-weight:900; font-size:clamp(14px,5vw,23px); line-height:1; text-shadow:0 2px 0 #00000070;}
-      .unit .uhp{width:82%; height:5px; background:#00000080; border-radius:99px; margin-top:3px; overflow:hidden;}
-      .unit .uhp i{display:block; height:100%; background:#7ee2a8; transition:width .3s ease;}
-      .unit.foe .uhp i{background:#ff9a8a;}
+      .unit{position:relative; width:84%; height:88%; max-height:84px; border-radius:9px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; color:#fff; border:2px solid #00000055; box-shadow:0 2px 3px #00000066; pointer-events:none; will-change:transform,filter;}
+      .unit .face{display:block; width:min(58%,44px); aspect-ratio:1; color:#fbf3df; --glyph-ink:#1c211c; --glyph-accent:#fffdf4;}
+      .unit .face .dg{width:100%; height:100%;}
+      .unit .uhp{position:relative; width:86%; height:15px; background:#0a0d0bcc; border-radius:5px; overflow:hidden; display:flex; align-items:center; justify-content:center; font-size:13px; line-height:15px;}
+      .unit .uhp i{position:absolute; left:0; top:0; bottom:0; background:#1f7a5c; transition:width .3s ease;}
+      .unit.foe .uhp i{background:#b3372c;}
+      .unit .uhp b{position:relative; font-weight:700; color:#fff;}
+      .unit .ub{position:absolute; top:-3px; left:-3px; width:18px; height:18px; border:1.5px solid #1c211c; z-index:3;}
+      .unit .marks{position:absolute; top:-3px; right:-3px; display:flex; flex-direction:column; gap:1px; z-index:3;}
+      .unit .mk{width:18px; height:18px; border-radius:50%; display:grid; place-items:center; background:#111; border:1.5px solid #1c211c;}
       .unit.acted{filter:grayscale(.75); opacity:.6;}
       .unit.boss{border-color:var(--gold); box-shadow:0 0 0 2px var(--gold), 0 2px 0 #000;}
-      .unit .st{position:absolute; top:-6px; right:-6px; font-size:9.5px; background:#111; border-radius:99px; padding:1px 5px; font-weight:900; z-index:3;}
-      .unit .st.burn{color:#ffb066; border:1px solid #ffb066;}
-      .unit .st.root{color:#9fe08a; border:1px solid #9fe08a;}
+      .unit .mk.burn{color:#ffb066; --glyph-ink:#111;} .unit .mk.root{color:#9fe08a;} .unit .mk.intent{background:#fff; color:var(--danger); border-color:var(--danger);}
       .unit.is-burn{animation:burnpulse 0.9s ease-in-out infinite;}
       @keyframes burnpulse{0%,100%{box-shadow:0 0 0 0 #ff7a2e00, 0 2px 0 #0006}50%{box-shadow:0 0 0 3px #ff7a2e99, 0 2px 0 #0006}}
       .unit.is-root{box-shadow:0 0 0 3px #4d9b57, 0 2px 0 #000;}
-      .unit .intent{position:absolute; bottom:-7px; left:50%; transform:translateX(-50%); font-size:9px; background:var(--danger); color:#fff; border-radius:99px; padding:0 5px; font-weight:900; white-space:nowrap; z-index:3;}
+
       .side-ally{background:linear-gradient(180deg,#2e6f57,#1c4a39);}
       .side-foe{background:linear-gradient(180deg,#7c3535,#522222);}
       /* swing */
@@ -118,15 +107,11 @@
       @keyframes hitl{0%{filter:brightness(3.2) saturate(.2);}35%{transform:translateX(-30%); filter:brightness(2.4);}100%{transform:none; filter:none;}}
       @keyframes hitd{0%{filter:brightness(3.2) saturate(.2);}35%{transform:translateY(30%); filter:brightness(2.4);}100%{transform:none; filter:none;}}
       @keyframes hitu{0%{filter:brightness(3.2) saturate(.2);}35%{transform:translateY(-30%); filter:brightness(2.4);}100%{transform:none; filter:none;}}
-      .unit .pain{position:absolute; top:-11px; left:-7px; font-family:"DotGothic16",sans-serif; font-size:13px; color:#ffdf6b; -webkit-text-stroke:1px #111; text-shadow:1.5px 1.5px 0 #111; z-index:4; animation:painp .45s ease-out forwards;}
-      @keyframes painp{0%{scale:.4; opacity:0;}30%{scale:1.3; opacity:1;}100%{scale:1; opacity:0; margin-top:-6px;}}
       /* pop layer: damage, onomatopoeia, particles, ghosts, walker */
-      .poplayer{position:absolute; inset:5px; pointer-events:none; z-index:5;}
-      .dmgpop{position:absolute; transform:translate(-50%,-50%); background:#111; color:#fff; border:2px solid var(--gold); border-radius:999px; padding:2px 10px; font-weight:900; font-size:16px; animation:pop .8s ease-out forwards; white-space:nowrap; z-index:7;}
+      .poplayer{position:absolute; inset:0; pointer-events:none; z-index:5;}
+      .dmgpop{display:flex; align-items:center; gap:3px; position:absolute; transform:translate(-50%,-50%); background:#111; color:#fff; border:2px solid var(--gold); border-radius:999px; padding:2px 10px; font-weight:900; font-size:20px; animation:pop .8s ease-out forwards; white-space:nowrap; z-index:7;}
       .dmgpop.strong{border-color:#ff7a4d; color:#ffd9a8;} .dmgpop.weak{border-color:#8ab6d9; color:#cfe6f7;}
       @keyframes pop{0%{opacity:0; margin-top:8px; scale:.6}18%{opacity:1; scale:1.15}100%{opacity:0; margin-top:-26px; scale:1}}
-      .onom{position:absolute; transform:translate(-50%,-50%) rotate(-8deg); font-family:"DotGothic16",sans-serif; font-size:clamp(24px,8vw,40px); color:#fff; -webkit-text-stroke:2px #111; text-shadow:3px 3px 0 #111; animation:onom .7s ease-out forwards; white-space:nowrap; z-index:8;}
-      @keyframes onom{0%{opacity:0; scale:.4;}15%{opacity:1; scale:1.25;}30%{scale:1;}100%{opacity:0; scale:1.05; margin-top:-14px;}}
       .ptcl{position:absolute; width:7px; height:7px; border-radius:2px; z-index:6; animation:ptcl .5s ease-out forwards;}
       @keyframes ptcl{0%{opacity:1; transform:translate(0,0) rotate(0deg) scale(1);}100%{opacity:0; transform:translate(var(--dx),var(--dy)) rotate(160deg) scale(.4);}}
       .ghost{position:absolute; z-index:6; animation:die .62s ease-in forwards;}
@@ -162,65 +147,73 @@
       .tile.intro{animation:tilein .38s ease-out both;}
       @keyframes tilein{0%{transform:scale(.6); opacity:.2; filter:brightness(2);}100%{transform:scale(1); opacity:1; filter:none;}}
       /* --- title screen --- */
-      .titleOv{background:radial-gradient(ellipse at 50% 32%, #2b2f2acc, #0d0f0ef5);}
-      .titleCard{text-align:center; max-width:440px; width:100%; color:#ece7da; padding:10px;}
-      .titleChars{display:flex; justify-content:center; gap:6px; margin:8px 0 2px;}
-      .titleChars span{font-family:"Noto Serif TC",serif; font-weight:900; font-size:clamp(38px,11vw,58px); color:#f3e9cf; text-shadow:0 3px 0 #8a6b34, 0 0 22px #d9a44155; display:inline-block; animation:chardrop .55s cubic-bezier(.2,1.6,.4,1) both;}
-      @keyframes chardrop{0%{transform:translateY(-46px) scale(1.3); opacity:0;}100%{transform:translateY(0) scale(1); opacity:1;}}
-      .titleRing{width:74px; height:74px; margin:0 auto; border:3px solid var(--gold); border-radius:50%; display:flex; align-items:center; justify-content:center; font-family:"Noto Serif TC",serif; font-size:30px; color:var(--gold); animation:ringpulse 1.6s ease-in-out infinite; position:relative;}
-      @keyframes ringpulse{0%,100%{box-shadow:0 0 0 0 #d9a44155;}50%{box-shadow:0 0 0 13px #d9a44100;}}
-      .stageRow{display:flex; gap:7px; justify-content:center; margin:13px 0 4px; flex-wrap:wrap;}
-      .stageBtn{min-height:42px; padding:6px 12px; border-radius:10px; border:2px solid #8a6b34; background:#212428; color:#ece7da; font-weight:900; font-size:13.5px;}
-      .stageBtn.on{border-color:var(--gold); background:#3a2f14; color:#ffe9a8; box-shadow:0 0 12px #d9a44166;}
-      .stageBtn.hell{border-color:#7c3535;} .stageBtn.hell.on{border-color:#ff6b57; background:#4a1712; color:#ffd2c8; box-shadow:0 0 14px #ff6b5766;}
-      .diffNote{color:#cbbd97; font-size:12px; margin:4px 0 0; min-height:1.5em;}
+      .titleOv{background:radial-gradient(ellipse at 50% 26%, #343a33, #101312 78%); overflow-y:auto;}
+      .titleCard{margin:auto; text-align:center; max-width:400px; width:100%; color:#ece7da; display:flex; flex-direction:column; align-items:center; gap:18px;}
+      .titleMark{width:min(112px,17dvh); height:auto; aspect-ratio:1; border-radius:50%; clip-path:circle(40.2%); margin:-10px 0 -18px; animation:markin .7s cubic-bezier(.16,1,.3,1) both;}
+      @keyframes markin{from{transform:translateY(-22px) scale(1.12);}to{transform:none;}}
+      .titleCard h1{font-family:"Noto Serif TC",serif; font-weight:900; font-size:clamp(34px,11vw,52px); line-height:1.15; letter-spacing:.06em; margin:0; color:#f3e9cf; text-shadow:0 2px 6px #000a;}
+      .stageRow{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; width:100%;}
+      .stageBtn{min-height:56px; padding:8px 4px; border-radius:12px; border:2px solid #6d5a36; background:#212428; color:#ece7da; font-weight:700; font-size:17px; display:flex; align-items:center; justify-content:center; gap:5px; --glyph-ink:#212428;}
+      .stageRow .stageBtn{flex-direction:column;} #stageRow .stageBtn{min-height:104px;}
+      #diffRow .stageBtn{gap:2px; font-size:15px;}
+      /* the board waits behind the title: not painted, not reachable by keyboard */
+      body:has(#titleScreen.show) .wrap{visibility:hidden;}
+      .stageBtn .cnt{display:inline-flex; align-items:center; gap:4px; color:#cbbd97; font-size:15px;}
+      .stageBtn.on{border-color:var(--gold); background:#3a2f14; color:#ffe9a8; --glyph-ink:#3a2f14;} .stageBtn.on .cnt{color:#ffe9a8;}
+      .stageBtn.hell{color:#ff9d8a;} .stageBtn.hell.on{border-color:#ff6b57; background:#4a1712; color:#ffd2c8;}
+      .diffNote{color:#e0d3b0; font-size:16px; margin:0; display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:6px 14px;}
+      .ic{display:inline-flex; align-items:center; gap:4px; white-space:nowrap;}
+      .goRow{display:flex; gap:10px; width:100%;}
       .titleFade{animation:titlefade .6s ease-out both;}
       @keyframes titlefade{from{opacity:0; transform:translateY(12px);}to{opacity:1; transform:none;}}
       /* --- victory ceremony --- */
-      .cerItem{opacity:0; animation:cerin .45s cubic-bezier(.2,1.5,.4,1) forwards; display:flex; align-items:center; justify-content:space-between; gap:10px; background:#00000010; border:1.5px solid var(--bronze); border-radius:11px; padding:8px 13px; margin:7px auto; max-width:330px; font-weight:900; font-size:15px;}
-      @keyframes cerin{0%{opacity:0; transform:translateY(16px) scale(.8);}100%{opacity:1; transform:none;}}
-      .cerNum{font-size:23px; color:var(--jade-d);}
-      .gradeStamp{font-family:"Noto Serif TC",serif; font-weight:900; font-size:44px; line-height:1; color:var(--gold); display:inline-block; opacity:0; animation:gradeslam .55s cubic-bezier(.2,1.8,.4,1) forwards, gradeglow 1.3s ease-in-out .6s infinite; text-shadow:0 0 18px #d9a44188;}
-      @keyframes gradeslam{0%{opacity:0; transform:scale(3.2) rotate(-16deg);}100%{opacity:1; transform:scale(1) rotate(-6deg);}}
-      @keyframes gradeglow{0%,100%{text-shadow:0 0 10px #d9a44166;}50%{text-shadow:0 0 30px #d9a441, 0 0 46px #d9a44188;}}
-      .cerLate{opacity:0; animation:cerin .45s ease-out forwards;}
-      .ceremony.done .cerItem, .ceremony.done .cerLate{animation-delay:0s !important; opacity:1;}
-      .ceremony.done .gradeStamp{animation-delay:0s, .1s !important; opacity:1;}
-      .skipBtn{margin-top:9px; background:none; border:none; color:var(--ink2); font-weight:900; font-size:13px; text-decoration:underline; min-height:36px;}
+      .bigsign{display:grid; place-items:center; color:var(--jade); margin:0 auto 6px;}
+      .bigsign.bad{color:var(--danger);}
+      .cerItem{animation:cerin .5s cubic-bezier(.16,1,.3,1) both; display:flex; align-items:center; justify-content:space-between; gap:10px; border-bottom:1.5px solid color-mix(in srgb, var(--bronze) 45%, transparent); padding:9px 6px; font-weight:900; font-size:18px;}
+      @keyframes cerin{from{opacity:0; transform:translateY(16px);}to{opacity:1; transform:none;}}
+      .cerNum{font-size:24px;}
+      .gradeStamp{font-family:"Noto Serif TC",serif; font-weight:900; font-size:46px; line-height:1; color:var(--bronze); display:inline-block; animation:gradeslam .55s cubic-bezier(.16,1,.3,1) both;}
+      @keyframes gradeslam{from{opacity:0; transform:scale(3.2) rotate(-16deg);}to{opacity:1; transform:scale(1) rotate(-6deg);}}
+      .ceremony.done .cerItem, .ceremony.done .gradeStamp{animation-delay:0s !important; animation-duration:.01s;}
+      .carry{display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin:12px 0;}
+      .carry span{display:flex; flex-direction:column; align-items:center; gap:2px; font-size:15px; font-weight:700;}
+      .carry .down{color:var(--danger);}
+      .walker,.ghost{display:flex; align-items:center; justify-content:center;}
       .walker{position:absolute; z-index:9; transition:left .105s linear, top .105s linear;}
-      .walker .unit{width:100%; height:100%; animation:bob .12s ease-in-out infinite alternate;}
+      .walker .unit{animation:bob .12s ease-in-out infinite alternate;}
       @keyframes bob{from{margin-top:0;}to{margin-top:-3px;}}
-      /* panel */
-      .panel{background:var(--panel); border:1.5px solid var(--bronze); border-radius:12px; padding:8px 11px; margin-top:6px; height:178px; overflow:hidden; display:flex; flex-direction:column;}
-      .panel h2{font-family:"Noto Serif TC",serif; font-size:16px; margin:0 0 5px; font-weight:900; letter-spacing:.05em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
-      .rows{display:flex; flex-wrap:wrap; gap:5px; align-items:center;}
-      .hint{font-size:12.5px; color:var(--ink2); line-height:1.55; margin:4px 0 0;}
-      .big{font-size:14.5px; color:var(--ink); font-weight:700;}
-      .btnrow{display:flex; gap:8px; margin-top:auto; padding-top:8px; flex-wrap:nowrap;}
-      .btn{flex:1; min-height:44px; border-radius:10px; border:2px solid var(--bronze); background:var(--panel); color:var(--ink); font-weight:900; font-size:15px; padding:8px 6px; letter-spacing:.05em; white-space:nowrap; overflow:hidden;}
-      .btn.primary{background:var(--jade-d); border-color:var(--jade-d); color:#fff;}
+      /* dock: 72px under the board; what it shows follows the selection. Never over the board. */
+      .dock{flex:none; height:calc(72px + env(safe-area-inset-bottom,0px)); padding:0 8px env(safe-area-inset-bottom,0px); display:flex; align-items:center; justify-content:center; gap:8px; background:var(--panel); border-top:3px solid var(--bronze);}
+      .phase-foe .dock{border-top-color:var(--danger);}
+      .dock>*{max-width:520px;}
+      .btn{min-height:50px; border-radius:12px; border:2px solid var(--bronze); background:var(--panel); color:var(--ink); font-weight:900; font-size:17px; padding:0 12px; display:inline-flex; align-items:center; justify-content:center; gap:6px; white-space:nowrap; flex:1;}
+      .btn.sq{flex:none; width:50px; padding:0;}
+      .btn.primary{background:var(--jade-d); border-color:var(--jade-d); color:#fff; --glyph-ink:var(--jade-d);}
       .btn.danger{background:var(--danger); border-color:var(--danger); color:#fff;}
       .btn.goldb{background:var(--gold); border-color:#a97c22; color:#241a05;}
-      .forecast{display:flex; flex-wrap:wrap; gap:5px; align-items:center; margin-top:5px;}
-      .rel-strong{color:#e06428; font-weight:900;} .rel-weak{color:#3d7ea6; font-weight:900;}
-      .lastlog{font-size:11.5px; color:var(--ink2); margin-top:5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
-      /* overlays */
-      .overlay{position:fixed; inset:0; background:#0d0f0ee8; display:none; align-items:center; justify-content:center; padding:16px; z-index:50;}
+      .btn:active,.stageBtn:active,.card:active{transform:translateY(1px);}
+      /* the unit card: signs + numbers; a tap opens the words */
+      .card{flex:1; min-width:0; height:58px; display:grid; grid-template-columns:auto 1fr; align-items:center; gap:8px; padding:0 4px; border:0; border-radius:10px; background:none; color:var(--ink); text-align:left; font-size:15px; font-weight:700;}
+      .card .who{display:flex; align-items:center; gap:2px; --glyph-ink:var(--panel);}
+      .card .who .el{margin:-14px 0 0 -9px; width:20px; height:20px; --glyph-ink:#0006;}
+      .card .st{display:flex; flex-wrap:wrap; gap:3px 10px; align-content:center; min-width:0;}
+      .hurt{color:var(--danger);} .good{color:var(--jade);}
+      .queue{display:flex; gap:12px; align-items:center; color:var(--danger); --glyph-ink:var(--panel);}
+      .queue .now{transform:scale(1.35);} .queue .past{opacity:.35;}
+      @media (prefers-color-scheme: dark){ .hurt,.queue{color:#ff8a7a;} .good,.bigsign{color:#5fd0a4;} .bigsign.bad{color:#ff8a7a;} .gradeStamp{color:var(--gold);} }
+      /* overlays: detail sheets hold the words */
+      .overlay{position:fixed; inset:0; background:#0d0f0ef2; display:none; align-items:center; justify-content:center; padding:16px; z-index:50;}
       .overlay.show{display:flex;}
-      .ocard{background:var(--panel); color:var(--ink); border:3px solid var(--bronze2); border-radius:16px; padding:18px; max-width:440px; width:100%; text-align:center; max-height:88dvh; overflow:auto;}
-      .ocard h2{font-family:"Noto Serif TC",serif; font-size:24px; margin:0 0 6px; letter-spacing:.08em;}
-      .ocard .bigonom{font-family:"DotGothic16",sans-serif; font-size:38px; color:var(--bronze); display:block; margin-bottom:2px;}
-      .ocard .hint{text-align:left;}
-      .carrylist{text-align:left; margin:10px auto; max-width:320px; font-size:14px; line-height:1.95;}
-      .wheelbox{display:flex; gap:12px; align-items:center; text-align:left;}
-      .wheelbox svg{flex:none;}
-      .wheellegend{font-size:13px; line-height:1.95; color:var(--ink); flex:1; min-width:0; overflow-wrap:break-word;}
-      .fulllog{text-align:left; font-size:13px; line-height:1.85; color:var(--ink2); max-height:50dvh; overflow:auto;}
-      .phase-foe .boardwrap{border-color:var(--danger);}
-      @media (max-height:600px){
-        .sub{display:none;} .panel{height:150px;} h1{font-size:18px;}
-        .boardwrap{width:min(100%, calc((100dvh - 300px) * 1.3333));}
-      }
+      .ocard{position:relative; background:var(--panel); color:var(--ink); border:2px solid var(--bronze2); border-radius:16px; padding:18px; max-width:440px; width:100%; max-height:calc(100dvh - 124px); overflow:auto; overscroll-behavior:contain;}
+      .ocard h2{font-family:"Noto Serif TC",serif; font-size:21px; line-height:1.35; margin:0 52px 10px 0; text-wrap:balance; display:flex; align-items:center; gap:8px;}
+      .ocard h3{font-size:16px; margin:22px 0 8px;}
+      .ocard p{font-size:15px; line-height:1.65; margin:8px 0;}
+      .ocard .x{position:sticky; float:right; top:0; width:44px; height:44px; margin:-6px -6px 0 0; border:0; border-radius:50%; background:var(--panel); color:var(--ink); display:grid; place-items:center; z-index:2;}
+      .btnrow{display:flex; gap:8px; margin-top:14px;}
+      .legend{display:grid; grid-template-columns:auto 1fr; gap:9px 12px; align-items:center; font-size:15px; line-height:1.45; margin:0;}
+      .legend dt{display:flex; justify-content:center; min-width:26px;} .legend dd{margin:0;}
+      .wheelbox{display:flex; justify-content:center; margin:8px 0;}
+      .fulllog{font-size:14px; line-height:1.75; color:var(--ink2);}
       @media (prefers-reduced-motion: reduce){ *{animation-duration:.01s !important; transition-duration:.01s !important;} }
     </style>
   <meta name="description" content="玉降系列戰棋對弈遊戲 — 睇穿敵方意圖，排陣相剋，三關定勝負。免費即玩｜繁中・English・日本語・한국어" />
@@ -241,93 +234,67 @@
 </head>
   <body>
     <div class="wrap" id="wrap">
-      <div class="head">
-        <h1>玉降・天弈</h1>
-        <div class="langbar" id="langbar">
-          <button data-lang="zh" type="button">繁中</button>
-          <button data-lang="en" type="button">EN</button>
-          <button data-lang="ja" type="button">日本語</button>
-          <button data-lang="ko" type="button">한국어</button>
-        </div>
-      </div>
-      <p class="sub" id="subtitle"></p>
-
-      <div class="topbar">
-        <span class="pill gold" id="mapPill"></span>
-        <span class="pill light" id="mapName"></span>
+      <div class="topbar" id="hud">
+        <span class="pill gold" id="mapPill" role="img"></span>
+        <span class="pill light" id="turnPill" role="img"></span>
+        <span class="pill jade" id="phasePill" role="img"></span>
         <span class="spacer"></span>
-        <span class="pill"><span id="turnLabel"></span> <span class="num" id="turnNum">1</span></span>
-        <span class="pill jade" id="phasePill"></span>
       </div>
-      <div class="toolsrow">
-        <button class="toolbtn" id="btnWheel" type="button"></button>
-        <button class="toolbtn" id="btnHow" type="button"></button>
-        <button class="toolbtn" id="btnLog" type="button"></button>
-      </div>
-
-      <div class="squad" id="squad"></div>
-
-      <div class="boardzone">
+      <div class="boardzone" id="boardzone">
         <div class="boardwrap" id="boardwrap">
           <div class="board" id="board"></div>
           <div class="poplayer" id="poplayer"></div>
         </div>
       </div>
-
-      <div class="panel" id="panel"></div>
+      <div class="dock" id="panel"></div>
+      <div class="sr" id="lastlog" aria-live="polite"></div>
     </div>
 
     <div class="overlay titleOv show" id="titleScreen"><div class="titleCard">
-      <div class="titleRing">弈</div>
-      <div class="titleChars" id="titleChars"></div>
-      <p class="titleFade" id="titleTag" style="animation-delay:.55s; color:#cbbd97; font-size:13px; margin:4px 0 0;"></p>
-      <div class="titleFade" style="animation-delay:.75s">
-        <div class="langbar" id="titleLang" style="justify-content:center; margin:10px 0 2px;">
-          <button data-lang="zh" type="button">繁中</button>
-          <button data-lang="en" type="button">EN</button>
-          <button data-lang="ja" type="button">日本語</button>
-          <button data-lang="ko" type="button">한국어</button>
-        </div>
-        <p id="selStageLabel" style="color:#cbbd97; font-size:12.5px; margin:10px 0 0;"></p>
-        <div class="stageRow" id="stageRow"></div>
-        <p id="selDiffLabel" style="color:#cbbd97; font-size:12.5px; margin:10px 0 0;"></p>
-        <div class="stageRow" id="diffRow" style="margin-top:8px;"></div>
-        <p class="diffNote num" id="diffNote"></p>
-        <div class="btnrow" style="max-width:300px; margin:12px auto 0;"><button class="btn goldb" id="btnStart" type="button" style="min-height:50px; font-size:17px;"></button></div>
+      <img class="titleMark" src="/icon-192.png" width="112" height="112" alt="" />
+      <h1 id="titleName"></h1>
+      <div class="langbar" id="langbar">
+        <button data-lang="zh" type="button">繁中</button>
+        <button data-lang="en" type="button">EN</button>
+        <button data-lang="ja" type="button">日本語</button>
+        <button data-lang="ko" type="button">한국어</button>
       </div>
+      <div class="stageRow" id="stageRow" role="group"></div>
+      <div class="stageRow" id="diffRow" role="group"></div>
+      <p class="diffNote num" id="diffNote" role="img"></p>
+      <div class="goRow"><button class="btn goldb" id="btnStart" type="button"></button><button class="btn sq" id="btnTitleInfo" type="button"></button></div>
     </div></div>
-    <div class="overlay" id="overlay"><div class="ocard" id="ocard"></div></div>
-    <div class="overlay" id="sheet"><div class="ocard" id="scard"></div></div>
-
+    <div class="overlay" id="overlay"><div class="ocard" id="ocard" role="dialog" aria-modal="true"></div></div>
+    <div class="overlay" id="sheet"><div class="ocard" id="scard" role="dialog" aria-modal="true" tabindex="-1"></div></div>
     <script>
     "use strict";
     /* ================= I18N ================= */
     var I18N = {
-    zh:{ subtitle:"五行戰棋 — 範圍畫喺格上，傷害印喺確認之前。強克、反應，全部計得出。",
-      turn:"回合", phaseP:"我方行動", phaseF:"敵方行動", wheel:"五行表", how:"玩法", log:"戰報",
+    zh:{ detail:"詳情", info:"說明", signs:"圖示表", ready:"未行動", resist:"地形減傷", foeLeft:"敵人", target:"狙擊目標", starL:"難度",
+      turn:"回合", phaseP:"我方行動", phaseF:"敵方行動",
       mapOf:"第 {a} / 3 關",
-      pick:"揀棋子", pickHint:"撳一隻我方棋子開始。未行動：", units:"隻", pickHint2:"撳敵人可以睇佢嘅範圍同意圖。",
+     
       endTurn:"結束回合 → 敵方行動", wait:"待機（結束呢隻）", cancelSel:"取消選擇", close:"關閉",
       forecast:"攻擊預覽 — 印喺出手之前", confirm:"確認攻擊", cancel:"取消",
       dmg:"預計傷害", counter:"敵反擊", noCounter:"無反擊（射程外／擊倒）", canKill:"可擊倒",
       strong:"強克", weak:"被剋", even:"同等", forest:"林地",
       hp:"HP", atk:"攻擊", mov:"移動", rng:"射程", boss:"守門者",
       burnTag:"燃燒中：下回合", rootTag:"纏繞：移動 0",
-      selMove:"藍格 = 移動範圍（移動 {n} 格）。", selMoved:"已移動。", selAtk:"紅框 = 而家呢個位打得到嘅敵人，撳落去先睇預覽。",
-      foePhase:"敵方行動中…", foePhaseHint:"睇住佢哋點行 — 佢哋嘅範圍同狙擊，喺我方回合撳佢哋就睇到晒。",
+      selMove:"藍格 = 移動範圍（移動 {n} 格）。", selMoved:"已移動。", selAtk:"紅格 = 而家呢個位打得到嘅敵人，撳落去先睇預覽。",
+     
       intent:"敵意圖（全公開）：狙擊目標", intentHit:"下回合打得到人（紅框 = 佢嘅移動範圍）", intentFar:"下回合未入射程", intentFormula:"佢嘅攻擊用同一條公式：攻 × 克制倍率 − 林地。",
-      snipe:"狙", burnB:"燃", rootB:"纏",
+     
       wheelTitle:"五行相剋 ・ 反應表", cycle:"剋制環：火→金→木→土→水→火", strongX:"強克", weakX:"被剋",
       react1:"反應① 引燃：火攻木 → 目標下回合", react2:"反應② 纏繞：木攻土 → 目標下回合", burnW:"燃燒", mov0:"移動",
       terrW:"地形：林 受擊傷害 −2；石／水 不可進入",
-      howTitle:"點玩（一眼版）", howBody:"① 撳我方棋子 → 藍格 = 移動範圍、紅框 = 而家打得到嘅範圍，棋子會行過去，唔係瞬移。② 撳藍格移動，撳紅框內敵人 → 先出傷害預覽，確認先扣血；出手有揮擊，受擊會閃白、震退、爆元素粒子，倒下會倒地。③ 全員行動完撳「結束回合」。敵人意圖全公開：撳敵人睇範圍同狙擊目標，紅色「狙」標籤 = 佢下回合打得到人。勝：殲滅全敵；敗：全員倒下。過關只回復少量 HP，其餘原樣帶入下一關。",
+      howTitle:"點玩（一眼版）", howBody:"① 撳我方棋子：藍格 = 移動範圍，紅格 = 而家打得到嘅敵人。② 撳藍格行過去；撳紅格敵人，棋盤下面先出傷害預覽，撳雙劍掣先扣血。③ 全員行動完，撳下面綠色掣交俾敵方。撳敵人可以睇佢嘅範圍同目標；有紅色準星 = 佢下回合打得到人。撳棋盤下面嘅數字可以睇詳情。勝：殲滅全敵。敗：全員倒下。過關只回復少量 HP，其餘帶入下一關。",
       logTitle:"戰報",
       winT:"第 {a} 關 — 勝", allWin:"三關全破", allWinSub:"天岩戶開，玉藻前退。三關共用回合",
-      startBtn:"開始弈局", titleTag:"五行戰棋 — 範圍畫喺格上，傷害印喺確認之前", selStage:"揀關卡（由呢關開局）",
-      cerSurv:"生還棋子", cerTurns:"用咗回合", cerTotalTurns:"三關共用回合", cerRating:"評級", skipBtn:"跳過 ▸",
+      startBtn:"開始弈局", selStage:"揀關卡（由呢關開局）",
+      cerSurv:"生還棋子", cerTurns:"用咗回合", cerTotalTurns:"三關共用回合", cerRating:"評級",
       cerFormula:"評級計法：全員生還兼回合 ≤ 基準+1 = S；生還 ≥3 隻 = A；≥2 隻 = B；其餘 = C。本關基準 {p} 回合。",
       cerFormulaAll:"評級計法：全員生還兼總回合 ≤ 27 = S；生還 ≥3 隻 = A；≥2 隻 = B；其餘 = C。三關基準共 25 回合。",
-      stageWord:"關", turnBannerP:"我方行動", turnBannerF:"敵方行動",
+      stageWord:"關",
       selDiff:"揀難度（敵方數值同過關休整）", diff_novice:"入門", diff_asura:"修羅", diff_hell:"地獄", diffNote:"敵 HP ×{h}・攻擊 +{a}・移動 +{m}・過關休整 HP +{r}", lockOn:"已鎖定棋盤（撳一下解鎖）", lockOff:"未鎖定（撳一下鎖定棋盤）",
       healNote:"戰後休整：生還者 HP +{h}，其餘 HP 原樣帶入下一關（唔會回滿）。倒下者以 1 HP 歸隊。",
       nextBtn:"入下一關", againBtn:"再弈一局", fallen:"倒下（下關以 1 HP 歸隊）",
@@ -341,31 +308,31 @@
       u_oni:"鬼", u_kappa:"河童", u_bakeneko:"化貓", u_tengu:"天狗", u_ishioni:"石鬼", u_tamamo:"玉藻前",
       m0:"裂境門前", m0s:"第一關 — 鬼・河童・化貓", m1:"流波澤", m1s:"第二關 — 水澤阻路，天狗壓陣", m2:"天岩戶前", m2s:"第三關 — 玉藻前守戶，八首之影在後",
       wheelAlt:"五行相剋環：金剋木、木剋土、土剋水、水剋火、火剋金", tile:"格" },
-    en:{ subtitle:"Wu Xing tactics — ranges drawn on the grid, damage printed before you commit.",
-      turn:"Turn", phaseP:"Your move", phaseF:"Enemy turn", wheel:"Elements", how:"How to play", log:"Battle log",
+    en:{ detail:"Details", info:"Help", signs:"Signs", ready:"ready", resist:"less damage taken here", foeLeft:"Enemies", target:"Target", starL:"Difficulty",
+      turn:"Turn", phaseP:"Your move", phaseF:"Enemy turn",
       mapOf:"Stage {a} / 3",
-      pick:"Pick a unit", pickHint:"Tap one of your units. Ready:", units:"", pickHint2:"Tap an enemy to see its range and intent.",
+     
       endTurn:"End turn → Enemy phase", wait:"Wait (end unit)", cancelSel:"Deselect", close:"Close",
       forecast:"Attack forecast — printed before the blow", confirm:"Confirm attack", cancel:"Cancel",
       dmg:"Damage", counter:"Counter", noCounter:"No counter (out of range / KO)", canKill:"Will KO",
       strong:"Strong", weak:"Weak", even:"Even", forest:"Forest",
       hp:"HP", atk:"ATK", mov:"MOV", rng:"RNG", boss:"Gatekeeper",
       burnTag:"Burning: next turn", rootTag:"Entangled: MOV 0",
-      selMove:"Blue tiles = movement range ({n} tiles).", selMoved:"Already moved.", selAtk:"Red frame = enemies you can hit from here — tap one to preview.",
-      foePhase:"Enemy phase…", foePhaseHint:"Watch them move — tap any enemy on your turn to see its range and target.",
+      selMove:"Blue tiles = movement range ({n} tiles).", selMoved:"Already moved.", selAtk:"Red tiles = enemies you can hit from here. Tap one to preview.",
+     
       intent:"Enemy intent (fully public): targeting", intentHit:"can hit someone next turn (red frame = its move range)", intentFar:"not in range next turn", intentFormula:"Its attack uses the same formula: ATK × element multiplier − forest.",
-      snipe:"AIM", burnB:"BRN", rootB:"RT",
+     
       wheelTitle:"Element wheel & reactions", cycle:"Cycle: Fire → Metal → Wood → Earth → Water → Fire", strongX:"Strong", weakX:"Weak",
       react1:"Reaction 1 Ignite: Fire hits Wood → target next turn", react2:"Reaction 2 Entangle: Wood hits Earth → target next turn", burnW:"Burn", mov0:"MOV",
       terrW:"Terrain: Forest −2 damage taken; Rock / Water cannot be entered",
-      howTitle:"How to play (at a glance)", howBody:"1) Tap your unit → blue tiles = move range, red frame = who you can hit from here. Units walk — no teleporting. 2) Tap a blue tile to move, tap a framed enemy → damage forecast first, damage only after you confirm. Attacks swing; hits flash white, knock back and burst element particles; the fallen go down. 3) When everyone has acted, End Turn. Enemy intent is fully public: tap an enemy for its range and target; a red AIM tag means it can hit someone next turn. Win: wipe out all enemies. Lose: whole squad down. Clearing a stage restores only a little HP — the rest carries into the next stage.",
+      howTitle:"How to play (at a glance)", howBody:"1) Tap your unit: blue tiles = where it can move, red tiles = enemies it can hit from here. 2) Tap a blue tile to walk there. Tap a red enemy to see the damage forecast under the board; nothing is lost until you tap the crossed swords. 3) When everyone has acted, tap the green button to hand over to the enemy. Tap an enemy to see its range and target; a red crosshair means it can hit someone next turn. Tap the numbers under the board for details. Win: wipe out all enemies. Lose: whole squad down. Clearing a stage restores only a little HP; the rest carries over.",
       logTitle:"Battle log",
       winT:"Stage {a} — Clear", allWin:"All 3 stages clear", allWinSub:"The rock cave opens, Tamamo retreats. Total turns:",
-      startBtn:"Start the game", titleTag:"Wu Xing tactics — ranges on the grid, damage before you commit", selStage:"Pick a stage (start there)",
-      cerSurv:"Survivors", cerTurns:"Turns used", cerTotalTurns:"Total turns (3 stages)", cerRating:"Rating", skipBtn:"Skip ▸",
+      startBtn:"Start the game", selStage:"Pick a stage (start there)",
+      cerSurv:"Survivors", cerTurns:"Turns used", cerTotalTurns:"Total turns (3 stages)", cerRating:"Rating",
       cerFormula:"Rating: all 4 alive and turns ≤ par+1 = S; ≥3 alive = A; ≥2 = B; else C. Par for this stage: {p} turns.",
       cerFormulaAll:"Rating: all 4 alive and total turns ≤ 27 = S; ≥3 alive = A; ≥2 = B; else C. Combined par: 25 turns.",
-      stageWord:"Stage", turnBannerP:"Your move", turnBannerF:"Enemy turn",
+      stageWord:"Stage",
       selDiff:"Difficulty (enemy numbers & stage rest)", diff_novice:"Novice", diff_asura:"Asura", diff_hell:"Hell 地獄", diffNote:"Enemy HP ×{h} · ATK +{a} · MOV +{m} · stage rest HP +{r}", lockOn:"Board locked (tap to unlock)", lockOff:"Unlocked (tap to lock the board)",
       healNote:"Field rest: survivors +{h} HP; all other HP carries into the next stage as-is (no full heal). The fallen return at 1 HP.",
       nextBtn:"Next stage:", againBtn:"Play again", fallen:"Down (returns at 1 HP next stage)",
@@ -379,31 +346,31 @@
       u_oni:"Oni", u_kappa:"Kappa", u_bakeneko:"Bakeneko", u_tengu:"Tengu", u_ishioni:"Stone Oni", u_tamamo:"Tamamo-no-Mae",
       m0:"Rift Gate", m0s:"Stage 1 — Oni · Kappa · Bakeneko", m1:"Flowing Marsh", m1s:"Stage 2 — marsh blocks the way, Tengu presses in", m2:"Heavenly Rock Cave", m2s:"Stage 3 — Tamamo guards the cave",
       wheelAlt:"Element cycle: Metal beats Wood, Wood beats Earth, Earth beats Water, Water beats Fire, Fire beats Metal", tile:"Tile" },
-    ja:{ subtitle:"五行戦棋 — 範囲はマスに描き、ダメージは確定前に表示。相性も反応も全部計算通り。",
-      turn:"ターン", phaseP:"自軍の番", phaseF:"敵の番", wheel:"五行表", how:"遊び方", log:"戦闘ログ",
+    ja:{ detail:"詳細", info:"説明", signs:"マーク一覧", ready:"行動可能", resist:"地形による軽減", foeLeft:"敵", target:"狙い", starL:"難易度",
+      turn:"ターン", phaseP:"自軍の番", phaseF:"敵の番",
       mapOf:"第 {a} / 3 関",
-      pick:"ユニットを選ぶ", pickHint:"自軍ユニットをタップ。行動可能：", units:"体", pickHint2:"敵をタップすると範囲と意図が見える。",
+     
       endTurn:"ターン終了 → 敵フェイズ", wait:"待機（この体は終了）", cancelSel:"選択解除", close:"閉じる",
       forecast:"攻撃プレビュー — 振る前に表示", confirm:"攻撃確定", cancel:"キャンセル",
       dmg:"予想ダメージ", counter:"反撃", noCounter:"反撃なし（射程外／撃破）", canKill:"撃破可能",
       strong:"強克", weak:"被克", even:"同等", forest:"林",
       hp:"HP", atk:"攻撃", mov:"移動", rng:"射程", boss:"門番",
       burnTag:"燃焼中：次ターン", rootTag:"纏繞：移動 0",
-      selMove:"青マス = 移動範囲（{n} マス）。", selMoved:"移動済み。", selAtk:"赤枠 = 今の位置から届く敵。タップでプレビュー。",
-      foePhase:"敵フェイズ…", foePhaseHint:"敵の動きを見よう — 自軍の番に敵をタップすれば範囲と狙いが分かる。",
+      selMove:"青マス = 移動範囲（{n} マス）。", selMoved:"移動済み。", selAtk:"赤マス = 今の位置から届く敵。タップでプレビュー。",
+     
       intent:"敵の意図（全公開）：狙いは", intentHit:"次ターン誰かに届く（赤枠 = 移動範囲）", intentFar:"次ターンは射程外", intentFormula:"敵の攻撃も同じ式：攻 × 相性倍率 − 林。",
-      snipe:"狙", burnB:"燃", rootB:"縛",
+     
       wheelTitle:"五行相克 ・ 反応表", cycle:"相克環：火→金→木→土→水→火", strongX:"強克", weakX:"被克",
       react1:"反応① 引燃：火が木を攻める → 対象は次ターン", react2:"反応② 纏繞：木が土を攻める → 対象は次ターン", burnW:"燃焼", mov0:"移動",
       terrW:"地形：林は被ダメージ −2。石／水には入れない",
-      howTitle:"遊び方（一目版）", howBody:"① 自軍をタップ → 青マス = 移動範囲、赤枠 = 今届く敵。ユニットは歩いて移動する（瞬間移動なし）。② 青マスで移動、赤枠の敵をタップ → ダメージ予告が先に出て、確定して初めて減る。攻撃は振りかぶり、被弾は白フラッシュ＋ノックバック＋属性粒子、倒れた者は倒れる。③ 全員行動したら「ターン終了」。敵の意図は全公開：敵をタップで範囲と狙い確認、赤い「狙」= 次ターン届く証。勝ち：敵全滅。負け：全員戦闘不能。関を抜けても少ししか回復せず、HPは次関へ持ち越し。",
+      howTitle:"遊び方（一目版）", howBody:"① 自軍をタップ：青マス = 移動範囲、赤マス = 今届く敵。② 青マスをタップで移動。赤マスの敵をタップすると盤の下にダメージ予告が出て、交差した剣を押すまで減らない。③ 全員行動したら緑のボタンで敵の番へ。敵をタップすると範囲と狙いが見える。赤い照準 = 次ターン誰かに届く。盤の下の数字をタップで詳細。勝ち：敵全滅。負け：全員戦闘不能。関を抜けても少ししか回復せず、HPは次関へ持ち越し。",
       logTitle:"戦闘ログ",
       winT:"第 {a} 関 — 勝利", allWin:"三関全破", allWinSub:"天岩戸が開き、玉藻前は退いた。総ターン",
-      startBtn:"対局開始", titleTag:"五行戦棋 — 範囲はマスに、ダメージは確定前に", selStage:"関を選ぶ（そこから開始）",
-      cerSurv:"生存ユニット", cerTurns:"使用ターン", cerTotalTurns:"総ターン（三関）", cerRating:"評価", skipBtn:"スキップ ▸",
+      startBtn:"対局開始", selStage:"関を選ぶ（そこから開始）",
+      cerSurv:"生存ユニット", cerTurns:"使用ターン", cerTotalTurns:"総ターン（三関）", cerRating:"評価",
       cerFormula:"評価：全員生存かつターン ≤ 基準+1 = S；生存 ≥3 = A；≥2 = B；他は C。この関の基準は {p} ターン。",
       cerFormulaAll:"評価：全員生存かつ総ターン ≤ 27 = S；生存 ≥3 = A；≥2 = B；他は C。三関の基準合計 25 ターン。",
-      stageWord:"関", turnBannerP:"自軍の番", turnBannerF:"敵の番",
+      stageWord:"関",
       selDiff:"難易度（敵の数値と休整）", diff_novice:"入門", diff_asura:"修羅", diff_hell:"地獄", diffNote:"敵 HP ×{h}・攻撃 +{a}・移動 +{m}・関の休整 HP +{r}", lockOn:"盤面ロック中（タップで解除）", lockOff:"ロック解除中（タップで盤面をロック）",
       healNote:"戦後休整：生存者 HP +{h}、他はそのまま次関へ（全回復なし）。倒れた者は 1 HP で復帰。",
       nextBtn:"次の関へ", againBtn:"もう一局", fallen:"戦闘不能（次関 1 HP で復帰）",
@@ -417,31 +384,31 @@
       u_oni:"鬼", u_kappa:"河童", u_bakeneko:"化け猫", u_tengu:"天狗", u_ishioni:"石鬼", u_tamamo:"玉藻前",
       m0:"裂境門前", m0s:"第一関 — 鬼・河童・化け猫", m1:"流波の沢", m1s:"第二関 — 沢が行く手を阻み、天狗が迫る", m2:"天岩戸前", m2s:"第三関 — 玉藻前が戸を守る",
       wheelAlt:"五行相克環：金は木を、木は土を、土は水を、水は火を、火は金を克す", tile:"マス" },
-    ko:{ subtitle:"오행 전술 체스 — 범위는 칸에 그리고, 피해는 확정 전에 표시. 상성과 반응 모두 계산대로.",
-      turn:"턴", phaseP:"아군 행동", phaseF:"적 행동", wheel:"오행표", how:"플레이 방법", log:"전투 기록",
+    ko:{ detail:"자세히", info:"도움말", signs:"기호 표", ready:"행동 가능", resist:"지형 피해 감소", foeLeft:"적", target:"표적", starL:"난이도",
+      turn:"턴", phaseP:"아군 행동", phaseF:"적 행동",
       mapOf:"{a} / 3 관문",
-      pick:"유닛 선택", pickHint:"아군 유닛을 탭하세요. 행동 가능:", units:"기", pickHint2:"적을 탭하면 범위와 의도를 볼 수 있다.",
+     
       endTurn:"턴 종료 → 적 페이즈", wait:"대기 (이 유닛 종료)", cancelSel:"선택 해제", close:"닫기",
       forecast:"공격 미리보기 — 휘두르기 전에 표시", confirm:"공격 확정", cancel:"취소",
       dmg:"예상 피해", counter:"반격", noCounter:"반격 없음 (사거리 밖 / 처치)", canKill:"처치 가능",
       strong:"강함", weak:"약함", even:"동등", forest:"숲",
       hp:"HP", atk:"공격", mov:"이동", rng:"사거리", boss:"문지기",
       burnTag:"연소 중: 다음 턴", rootTag:"휘감김: 이동 0",
-      selMove:"파란 칸 = 이동 범위 ({n}칸).", selMoved:"이동 완료.", selAtk:"빨간 테두리 = 지금 닿는 적. 탭하면 미리보기.",
-      foePhase:"적 페이즈…", foePhaseHint:"적의 움직임을 보세요 — 아군 턴에 적을 탭하면 범위와 표적을 알 수 있다.",
+      selMove:"파란 칸 = 이동 범위 ({n}칸).", selMoved:"이동 완료.", selAtk:"빨간 칸 = 지금 닿는 적. 탭하면 미리보기.",
+     
       intent:"적 의도 (전부 공개): 표적은", intentHit:"다음 턴 누군가에게 닿는다 (빨간 테두리 = 이동 범위)", intentFar:"다음 턴 사거리 밖", intentFormula:"적 공격도 같은 공식: 공 × 상성 배율 − 숲.",
-      snipe:"저격", burnB:"연", rootB:"박",
+     
       wheelTitle:"오행 상극 · 반응표", cycle:"상극 고리: 화→금→목→토→수→화", strongX:"강함", weakX:"약함",
       react1:"반응 1 점화: 화가 목을 공격 → 대상 다음 턴", react2:"반응 2 휘감기: 목이 토를 공격 → 대상 다음 턴", burnW:"연소", mov0:"이동",
       terrW:"지형: 숲은 받는 피해 −2. 바위/물은 진입 불가",
-      howTitle:"플레이 방법 (한눈에)", howBody:"1) 아군을 탭 → 파란 칸 = 이동 범위, 빨간 테두리 = 지금 닿는 적. 유닛은 걸어서 이동한다 (순간이동 없음). 2) 파란 칸으로 이동, 테두리 안의 적을 탭 → 피해 미리보기가 먼저 나오고 확정해야 체력이 닳는다. 공격은 휘두르고, 맞으면 흰 섬광+넉백+속성 입자, 쓰러지면 쓰러진다. 3) 전원 행동 후 '턴 종료'. 적 의도는 전부 공개: 적을 탭해 범위와 표적 확인, 빨간 '저격' 표시는 다음 턴 닿는다는 뜻. 승리: 적 전멸. 패배: 전원 쓰러짐. 관문을 넘어도 조금만 회복되고 HP는 다음 관문으로 이어진다.",
+      howTitle:"플레이 방법 (한눈에)", howBody:"1) 아군을 탭: 파란 칸 = 이동 범위, 빨간 칸 = 지금 닿는 적. 2) 파란 칸을 탭하면 걸어간다. 빨간 칸의 적을 탭하면 보드 아래에 피해 미리보기가 나오고, 교차한 검을 눌러야 체력이 닳는다. 3) 전원 행동 후 초록 버튼으로 적에게 차례를 넘긴다. 적을 탭하면 범위와 표적이 보인다. 빨간 조준 표시 = 다음 턴에 닿는다. 보드 아래 숫자를 탭하면 자세히 볼 수 있다. 승리: 적 전멸. 패배: 전원 쓰러짐. 관문을 넘어도 조금만 회복되고 HP는 이어진다.",
       logTitle:"전투 기록",
       winT:"{a}관문 — 승리", allWin:"3관문 전부 돌파", allWinSub:"천암호가 열리고 타마모는 물러났다. 총 턴",
-      startBtn:"대국 시작", titleTag:"오행 전술 체스 — 범위는 칸에, 피해는 확정 전에", selStage:"관문 선택 (거기서 시작)",
-      cerSurv:"생존 유닛", cerTurns:"사용 턴", cerTotalTurns:"총 턴 (3관문)", cerRating:"등급", skipBtn:"건너뛰기 ▸",
+      startBtn:"대국 시작", selStage:"관문 선택 (거기서 시작)",
+      cerSurv:"생존 유닛", cerTurns:"사용 턴", cerTotalTurns:"총 턴 (3관문)", cerRating:"등급",
       cerFormula:"등급: 전원 생존 + 턴 ≤ 기준+1 = S; 생존 ≥3 = A; ≥2 = B; 나머지 C. 이 관문 기준 {p}턴.",
       cerFormulaAll:"등급: 전원 생존 + 총 턴 ≤ 27 = S; 생존 ≥3 = A; ≥2 = B; 나머지 C. 3관문 기준 합계 25턴.",
-      stageWord:"관문", turnBannerP:"아군 행동", turnBannerF:"적 행동",
+      stageWord:"관문",
       selDiff:"난이도 (적 수치와 휴식)", diff_novice:"입문", diff_asura:"수라", diff_hell:"지옥 地獄", diffNote:"적 HP ×{h} · 공격 +{a} · 이동 +{m} · 관문 휴식 HP +{r}", lockOn:"보드 잠금 중 (탭하면 해제)", lockOff:"잠금 해제 (탭하면 보드 잠금)",
       healNote:"전투 후 휴식: 생존자 HP +{h}, 나머지는 그대로 다음 관문으로 (전회복 없음). 쓰러진 유닛은 1 HP로 복귀.",
       nextBtn:"다음 관문:", againBtn:"다시 한 판", fallen:"쓰러짐 (다음 관문 1 HP 복귀)",
@@ -463,35 +430,53 @@
     function uname(u){ return t("u_"+u.nkey); }
     function elName(el){ return t("el_"+el); }
 
+    /* ================= SIGNS (game icon law, conv-1771) =================
+       A default surface shows a sign and a number. The words are the aria-label and the detail sheets.
+       A sign the shared lib cannot draw falls back to its word: never a blank control. */
+    function esc(v){ return String(v).replace(/[&<>"']/g, function(c){ return "&#"+c.charCodeAt(0)+";"; }); }
+    function G(id, size, word){
+      var D=window.DawnGlyph;
+      if(!D || !D.has(id)) return "<span class='gw'>"+esc(word||id)+"</span>";
+      return D.svg(id, {size:size||18, color:"currentColor", ink:"var(--glyph-ink,#0d1512)", accent:"var(--glyph-accent,#f4efe0)"});
+    }
+    function ic(id, val, word, size, cls){ return "<span class='ic num "+(cls||"")+"'>"+G(id,size||16,word)+val+"</span>"; }
+    var UNIT_SIGN={tokiren:"hero-tokiren", seifuu:"hero-seifuu", retsuyo:"hero-retsuyo", banseki:"hero-banseki",
+      oni:"oni", kappa:"kappa", bakeneko:"neko", tengu:"tengu", ishioni:"ishioni", tamamo:"tamamo"};
+    var EL_SIGN={"金":"elem-metal","木":"elem-wood","水":"elem-water","火":"elem-fire","土":"elem-earth"};
+    var TERR={"T":["terrain-forest","forest"], "#":["terrain-rock","rock"], "~":["terrain-water","water"]};
+    function face(u, size){ return G(UNIT_SIGN[u.nkey], size||24, uname(u)); }
+    function setSign(id, html, words){ var e=document.getElementById(id); e.innerHTML=html; e.setAttribute("aria-label", words); }
+    function stars(n, size){ var o=""; while(n--) o+=G("star", size||16, "*"); return "<span class='stars' style='display:inline-flex'>"+o+"</span>"; }
+
     /* ================= DATA ================= */
     var COLS=8, ROWS=6;
     var KE={"火":"金","金":"木","木":"土","土":"水","水":"火"};
     var EL_COLOR={"金":"#c9a227","木":"#4d9b57","水":"#3d7ea6","火":"#ff7a4d","土":"#c8a06a"};
     var SQUAD_DEF=[
-      {key:"tokiren", el:"水", hp:28, atk:9,  mov:3, rng:2, face:"蓮"},
-      {key:"seifuu",  el:"木", hp:32, atk:11, mov:4, rng:1, face:"鋒"},
-      {key:"retsuyo", el:"火", hp:30, atk:12, mov:3, rng:1, face:"陽"},
-      {key:"banseki", el:"土", hp:40, atk:10, mov:2, rng:1, face:"磐"}
+      {key:"tokiren", el:"水", hp:28, atk:9,  mov:3, rng:2},
+      {key:"seifuu",  el:"木", hp:32, atk:11, mov:4, rng:1},
+      {key:"retsuyo", el:"火", hp:30, atk:12, mov:3, rng:1},
+      {key:"banseki", el:"土", hp:40, atk:10, mov:2, rng:1}
     ];
     var MAPS=[
       { terrain:["........","...T....","....#...",".T......","....#T..","........"],
         starts:[[0,1],[0,2],[0,4],[1,3]],
-        foes:[ {nkey:"oni",el:"火",hp:24,atk:9,mov:3,rng:1,face:"鬼",x:7,y:1},
-               {nkey:"kappa",el:"水",hp:22,atk:8,mov:3,rng:1,face:"河",x:7,y:4},
-               {nkey:"bakeneko",el:"木",hp:20,atk:10,mov:4,rng:1,face:"貓",x:6,y:3} ]},
+        foes:[ {nkey:"oni",el:"火",hp:24,atk:9,mov:3,rng:1,x:7,y:1},
+               {nkey:"kappa",el:"水",hp:22,atk:8,mov:3,rng:1,x:7,y:4},
+               {nkey:"bakeneko",el:"木",hp:20,atk:10,mov:4,rng:1,x:6,y:3} ]},
       { terrain:["..~.....",".T..#...","...~~.T.",".#......","..T..#..",".....~.."],
         starts:[[0,1],[0,2],[0,4],[1,3]],
-        foes:[ {nkey:"oni",el:"火",hp:26,atk:10,mov:3,rng:1,face:"鬼",x:7,y:0},
-               {nkey:"kappa",el:"水",hp:24,atk:9,mov:3,rng:2,face:"河",x:7,y:2},
-               {nkey:"tengu",el:"金",hp:28,atk:11,mov:4,rng:1,face:"狗",x:6,y:4},
-               {nkey:"bakeneko",el:"木",hp:22,atk:10,mov:4,rng:1,face:"貓",x:7,y:5} ]},
+        foes:[ {nkey:"oni",el:"火",hp:26,atk:10,mov:3,rng:1,x:7,y:0},
+               {nkey:"kappa",el:"水",hp:24,atk:9,mov:3,rng:2,x:7,y:2},
+               {nkey:"tengu",el:"金",hp:28,atk:11,mov:4,rng:1,x:6,y:4},
+               {nkey:"bakeneko",el:"木",hp:22,atk:10,mov:4,rng:1,x:7,y:5} ]},
       { terrain:["..#..#..",".T....T.","....##..",".T....T.","..#..#..","........"],
         starts:[[0,1],[0,2],[0,4],[1,3]],
-        foes:[ {nkey:"tamamo",el:"火",hp:48,atk:13,mov:3,rng:2,face:"玉",x:7,y:2,boss:true},
-               {nkey:"oni",el:"火",hp:26,atk:10,mov:3,rng:1,face:"鬼",x:7,y:0},
-               {nkey:"tengu",el:"金",hp:28,atk:11,mov:4,rng:1,face:"狗",x:7,y:5},
-               {nkey:"kappa",el:"水",hp:24,atk:9,mov:3,rng:2,face:"河",x:6,y:1},
-               {nkey:"ishioni",el:"土",hp:34,atk:10,mov:2,rng:1,face:"石",x:6,y:4} ]}
+        foes:[ {nkey:"tamamo",el:"火",hp:48,atk:13,mov:3,rng:2,x:7,y:2,boss:true},
+               {nkey:"oni",el:"火",hp:26,atk:10,mov:3,rng:1,x:7,y:0},
+               {nkey:"tengu",el:"金",hp:28,atk:11,mov:4,rng:1,x:7,y:5},
+               {nkey:"kappa",el:"水",hp:24,atk:9,mov:3,rng:2,x:6,y:1},
+               {nkey:"ishioni",el:"土",hp:34,atk:10,mov:2,rng:1,x:6,y:4} ]}
     ];
 
     /* ================= DIFFICULTY (player-chosen on the title; the numbers are the rule) ================= */
@@ -516,7 +501,7 @@
     function allies(){ return S.units.filter(function(u){return u.side==="ally" && u.hp>0;}); }
     function foes(){ return S.units.filter(function(u){return u.side==="foe" && u.hp>0;}); }
     function dist(a,b){ return Math.abs(a.x-b.x)+Math.abs(a.y-b.y); }
-    function dirClass(att,def){ var dx=def.x-att.x, dy=def.y-att.y; if(Math.abs(dx)>=Math.abs(dy)) return dx>=0?"r":"l"; return dy>=0?"d":"u"; }
+    function dirClass(att,def){ var dx=col(def.x,def.y)-col(att.x,att.y), dy=row(def.x,def.y)-row(att.x,att.y); if(Math.abs(dx)>=Math.abs(dy)) return dx>=0?"r":"l"; return dy>=0?"d":"u"; }
 
     function loadMap(idx, hpMap){
       S.mapIdx=idx; S.turn=1; S.phase="player"; S.selected=null; S.forecast=null; S.foePeek=null; S.busy=false;
@@ -524,12 +509,12 @@
       S.units=[]; var map=MAPS[idx];
       SQUAD_DEF.forEach(function(d,i){
         var hp=(hpMap && hpMap[d.key]!=null)? hpMap[d.key] : squadHP[d.key];
-        S.units.push({id:"a"+d.key, side:"ally", key:d.key, nkey:d.key, el:d.el, hp:hp, maxHp:d.hp, atk:d.atk, mov:d.mov, rng:d.rng, face:d.face,
+        S.units.push({id:"a"+d.key, side:"ally", key:d.key, nkey:d.key, el:d.el, hp:hp, maxHp:d.hp, atk:d.atk, mov:d.mov, rng:d.rng,
           x:map.starts[i][0], y:map.starts[i][1], hasMoved:false, hasActed:false, burn:0, root:false});
       });
       map.foes.forEach(function(f,i){
         var fs=foeStats(f, S.diff);
-        S.units.push({id:"f"+idx+"_"+i, side:"foe", nkey:f.nkey, el:f.el, hp:fs.hp, maxHp:fs.hp, atk:fs.atk, mov:fs.mov, rng:f.rng, face:f.face,
+        S.units.push({id:"f"+idx+"_"+i, side:"foe", nkey:f.nkey, el:f.el, hp:fs.hp, maxHp:fs.hp, atk:fs.atk, mov:fs.mov, rng:f.rng,
           x:f.x, y:f.y, hasMoved:false, hasActed:false, burn:0, root:false, boss:!!f.boss});
       });
       S.mapStartHP={}; allies().forEach(function(u){ S.mapStartHP[u.key]=u.hp; });
@@ -607,39 +592,45 @@
     function hitSound(mult){ if(mult>1){ beep(160,0.16,"sawtooth",0.09); setTimeout(function(){beep(90,0.2,"square",0.08);},40); } else if(mult<1){ beep(300,0.08,"triangle",0.05); } else { beep(200,0.1,"square",0.06); } }
 
     /* ================= FX ================= */
-    function cellGeom(){
+    // The rules know one 8x6 board. A portrait screen shows it turned a quarter: column 0 (own side) at the bottom.
+    var VIEW={tall:false, w:0, h:0};
+    function layoutBoard(){
+      var z=document.getElementById("boardzone"), W=Math.min(z.clientWidth, 1120), H=z.clientHeight;
+      VIEW.tall=H>W;
+      var c=VIEW.tall?ROWS:COLS, r=VIEW.tall?COLS:ROWS;
+      VIEW.w=Math.min(W/c, H/r*1.1); VIEW.h=Math.min(H/r, VIEW.w*1.4);
       var b=document.getElementById("board");
-      return {w:b.clientWidth/COLS, h:b.clientHeight/ROWS};
+      b.style.width=VIEW.w*c+"px"; b.style.height=VIEW.h*r+"px";
+      b.style.gridTemplateColumns="repeat("+c+",minmax(0,1fr))"; b.style.gridTemplateRows="repeat("+r+",minmax(0,1fr))";
     }
+    function col(x,y){ return VIEW.tall? y : x; }
+    function row(x,y){ return VIEW.tall? COLS-1-x : y; }
+    // top left of a tile in the pop layer
+    function cellAt(x,y){ return {x:col(x,y)*VIEW.w, y:row(x,y)*VIEW.h, cx:(col(x,y)+.5)*VIEW.w, cy:(row(x,y)+.5)*VIEW.h, w:VIEW.w, h:VIEW.h}; }
     function tileEl(x,y){ return document.querySelector(".tile[data-x='"+x+"'][data-y='"+y+"']"); }
     function unitEl(u){ var te=tileEl(u.x,u.y); return te? te.querySelector(".unit") : null; }
     function popAt(u, hit){
-      var layer=document.getElementById("poplayer"), g=cellGeom();
+      var layer=document.getElementById("poplayer"), g=cellAt(u.x,u.y);
       var d=document.createElement("div");
       d.className="dmgpop num"+(hit.mult>1?" strong":hit.mult<1?" weak":"");
-      d.textContent="−"+hit.dmg;
-      d.style.left=(u.x*g.w+g.w/2)+"px"; d.style.top=(u.y*g.h+g.h/2)+"px";
+      d.innerHTML=(hit.mult>1? G("crit",20,"") : hit.mult<1? G("aegis",18,"") : "")+"−"+hit.dmg;
+      d.style.left=g.cx+"px"; d.style.top=g.cy+"px";
       layer.appendChild(d); setTimeout(function(){d.remove();},850);
-      var o=document.createElement("div");
-      o.className="onom";
-      o.textContent= hit.mult>1 ? "バキッ!" : (hit.reaction ? (hit.reaction.key==="reactBurn"?"メラッ":"ズバッ") : (hit.mult<1 ? "ヒュッ" : "ドン!"));
-      o.style.left=(u.x*g.w+g.w/2)+"px"; o.style.top=(u.y*g.h)+"px";
-      layer.appendChild(o); setTimeout(function(){o.remove();},750);
       var b=document.getElementById("board"); b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake");
     }
     var EL_SIG={"金":"metal","火":"fire","水":"water","木":"wood","土":"earth"};
     function spawnRipple(x,y,color){
-      var layer=document.getElementById("poplayer"), g=cellGeom();
+      var layer=document.getElementById("poplayer"), g=cellAt(x,y);
       var r=document.createElement("div");
       r.className="rippleFx"; if(color) r.style.borderColor=color;
-      r.style.left=(x*g.w+g.w/2)+"px"; r.style.top=(y*g.h+g.h/2)+"px";
+      r.style.left=g.cx+"px"; r.style.top=g.cy+"px";
       layer.appendChild(r); setTimeout(function(){ r.remove(); }, 600);
     }
     function projectile(att, def){
-      var layer=document.getElementById("poplayer"), g=cellGeom();
+      var layer=document.getElementById("poplayer"), a=cellAt(att.x,att.y), b=cellAt(def.x,def.y);
       var p=document.createElement("div");
       p.className="proj "+(EL_SIG[att.el]||"metal");
-      var sx=att.x*g.w+g.w/2, sy=att.y*g.h+g.h/2, tx=def.x*g.w+g.w/2, ty=def.y*g.h+g.h/2;
+      var sx=a.cx, sy=a.cy, tx=b.cx, ty=b.cy;
       p.style.left=sx+"px"; p.style.top=sy+"px";
       var ang=Math.atan2(ty-sy, tx-sx)*180/Math.PI;
       if(att.el==="金") p.style.rotate=ang+"deg";
@@ -649,8 +640,8 @@
     }
     // Per-element impact signature: metal=blade shards+slash, fire=embers, water=ripples+drops, wood=leaves, earth=rocks+dust.
     function particles(u, el){
-      var layer=document.getElementById("poplayer"), g=cellGeom();
-      var cx=u.x*g.w+g.w/2, cy=u.y*g.h+g.h/2;
+      var layer=document.getElementById("poplayer"), g=cellAt(u.x,u.y);
+      var cx=g.cx, cy=g.cy;
       function mk(cls, bg, dx, dy, delay){
         var p=document.createElement("div");
         p.className="ptcl "+cls;
@@ -681,8 +672,8 @@
     // Reaction signatures: Ignite = flame column, Entangle = vines wrapping the tile.
     function reactionFx(def, hit){
       if(!hit.reaction) return;
-      var layer=document.getElementById("poplayer"), g=cellGeom();
-      var cx=def.x*g.w+g.w/2, cy=def.y*g.h+g.h/2, i;
+      var layer=document.getElementById("poplayer"), g=cellAt(def.x,def.y);
+      var cx=g.cx, cy=g.cy, i;
       if(hit.reaction.key==="reactBurn"){
         for(i=0;i<5;i++){
           var f=document.createElement("div"); f.className="flameFx";
@@ -705,31 +696,35 @@
       var el=unitEl(def);
       if(el){
         el.classList.add("hit-"+dirClass(att,def));
-        var pain=document.createElement("span"); pain.className="pain"; pain.textContent="イタッ!";
-        el.appendChild(pain);
       }
       if(def.hp<=0){
         // death: ghost falls in the pop layer
-        var layer=document.getElementById("poplayer"), g=cellGeom();
+        var layer=document.getElementById("poplayer"), g=cellAt(def.x,def.y);
         var ghost=document.createElement("div");
         ghost.className="ghost";
-        ghost.style.left=(def.x*g.w+g.w*0.07)+"px"; ghost.style.top=(def.y*g.h+g.h*0.07)+"px";
-        ghost.style.width=(g.w*0.86)+"px"; ghost.style.height=(g.h*0.86)+"px";
-        ghost.innerHTML="<div class='unit side-"+(def.side==="ally"?"ally":"foe")+"' style='width:100%;height:100%'><span class='face'>"+def.face+"</span></div>";
+        placeToken(ghost, g);
+        ghost.innerHTML=token(def);
         layer.appendChild(ghost); setTimeout(function(){ ghost.remove(); }, 680);
         if(el) el.style.visibility="hidden";
       }
     }
+    // One token markup for the board, the walker and the falling ghost.
+    function token(u, marks){
+      return "<div class='unit "+(u.side==="foe"?"foe":"")+(u.hasActed&&u.side==="ally"?" acted":"")+(u.boss?" boss":"")+(u.burn>0?" is-burn":"")+(u.root?" is-root":"")+" side-"+(u.side==="ally"?"ally":"foe")+"'>"+
+        "<span class='el el-"+u.el+" ub'>"+G(EL_SIGN[u.el],12,elName(u.el))+"</span><span class='marks'>"+(marks||"")+"</span>"+
+        "<span class='face'>"+face(u,44)+"</span>"+
+        "<span class='uhp num'><i style='width:"+Math.max(0,Math.round(u.hp/u.maxHp*100))+"%'></i><b>"+Math.max(0,u.hp)+"</b></span></div>";
+    }
+    function placeToken(e, g){ e.style.left=g.x+"px"; e.style.top=g.y+"px"; e.style.width=g.w+"px"; e.style.height=g.h+"px"; }
     function animateMove(u, path, done){
       if(!path || !path.length){ done(); return; }
       S.busy=true;
-      var layer=document.getElementById("poplayer"), g=cellGeom();
+      var layer=document.getElementById("poplayer");
       var orig=unitEl(u); if(orig) orig.style.visibility="hidden";
       var w=document.createElement("div");
       w.className="walker";
-      w.style.width=(g.w*0.86)+"px"; w.style.height=(g.h*0.86)+"px";
-      w.style.left=(u.x*g.w+g.w*0.07)+"px"; w.style.top=(u.y*g.h+g.h*0.07)+"px";
-      w.innerHTML="<div class='unit side-"+(u.side==="ally"?"ally":"foe")+(u.boss?" boss":"")+"'><span class='face'>"+u.face+"</span><span class='uhp'><i style='width:"+Math.max(0,Math.round(u.hp/u.maxHp*100))+"%'></i></span></div>";
+      placeToken(w, cellAt(u.x,u.y));
+      w.innerHTML=token(u);
       layer.appendChild(w);
       var i=0;
       (function step(){
@@ -739,7 +734,7 @@
           w.remove(); S.busy=false; render(); spawnRipple(fx, fy, "#d9a441"); done(); return;
         }
         var nx=path[i][0], ny=path[i][1]; i++;
-        w.style.left=(nx*g.w+g.w*0.07)+"px"; w.style.top=(ny*g.h+g.h*0.07)+"px";
+        var at=cellAt(nx,ny); w.style.left=at.x+"px"; w.style.top=at.y+"px";
         beep(500+Math.random()*80, 0.03, "triangle", 0.02);
         setTimeout(step, 108);
       })();
@@ -830,8 +825,9 @@
       var queue=foes().slice(), i=0;
       (function step(){
         if(i>=queue.length){ endEnemyPhase(); return; }
-        var f=queue[i++];
+        var f=queue[i++]; S.acting=f.id;
         if(f.hp<=0){ step(); return; }
+        renderDock();
         enemyAct(f, function(){
           render();
           if(checkEnd()) return;
@@ -879,8 +875,9 @@
     function hideOverlay(){ document.getElementById("overlay").classList.remove("show"); }
     function carryList(heal){
       return S.units.filter(function(u){return u.side==="ally";}).map(function(u){
-        var now= u.hp>0 ? Math.min(u.maxHp, u.hp+(heal||0)) : 0;
-        return "<div>"+uname(u)+" <span class='el el-"+u.el+"'>"+u.el+"</span> — "+(u.hp<=0 ? "<b style='color:var(--danger)'>"+t("fallen")+"</b>" : t("hp")+" <span class='num'>"+u.hp+"</span>"+(heal?" → <span class='num'>"+now+"</span>":""))+"</div>";
+        var now= u.hp>0 ? Math.min(u.maxHp, u.hp+(heal||0)) : (heal===null? 0 : 1);
+        return "<span class='num"+(u.hp<=0?" down":"")+"' role='img' aria-label='"+esc(uname(u)+": "+(u.hp<=0? t("fallen") : t("hp")+" "+u.hp+" → "+now))+"'>"+face(u,30)+
+          "<span class='ic'>"+G(u.hp<=0?"hp-ko":"heart",14,t("hp"))+now+"</span></span>";
       }).join("");
     }
     var PAR_TURNS=[7,8,10];
@@ -906,9 +903,11 @@
     function skipCeremony(){
       cerTimers.forEach(function(id){ cancelAnimationFrame(id); clearTimeout(id); });
       cerTimers=[];
-      var c=document.getElementById("ceremony"); if(c) c.classList.add("done");
+      var c=document.getElementById("ceremony"); if(!c || c.classList.contains("done")) return; c.classList.add("done");
       document.querySelectorAll(".cerNum").forEach(function(el){ el.textContent=el.getAttribute("data-final"); });
     }
+    var WIN_WORDS="";
+    function cerRow(id, words, val, delay){ return "<div class='cerItem' role='group' aria-label='"+esc(words)+"' style='animation-delay:"+delay+"s'>"+G(id,26,words)+val+"</div>"; }
     function onWin(){
       if(LOCK) LOCK.roundEnd();
       var aliveN=allies().length;
@@ -919,20 +918,23 @@
       S.units.filter(function(u){return u.side==="ally";}).forEach(function(u){ squadHP[u.key]= u.hp>0? u.hp:1; });
       var heal= finalStage? 0 : S.diff.rest;
       if(!finalStage) S.units.filter(function(u){return u.side==="ally";}).forEach(function(u){ squadHP[u.key]= u.hp>0? Math.min(u.maxHp,u.hp+heal):1; });
+      var next=S.mapIdx+1, title= finalStage? t("allWin") : tf("winT",{a:S.mapIdx+1});
+      WIN_WORDS="<h2>"+title+"</h2>"+
+        "<p>"+(finalStage? t("allWinSub")+" "+turnsUsed : tf("healNote",{h:heal}))+"</p>"+
+        "<p>"+t("cerRating")+" <b>"+grade+"</b>. "+(finalStage? t("cerFormulaAll") : tf("cerFormula",{p:par}))+"</p>"+
+        "<dl class='legend'><dt>"+G("team",22)+"</dt><dd>"+t("cerSurv")+"</dd><dt>"+G("time",22)+"</dt><dd>"+(finalStage? t("cerTotalTurns") : t("cerTurns"))+"</dd></dl>";
       var html="<div class='ceremony' id='ceremony'>"+
-        "<span class='bigonom'>"+(finalStage?"勝!":"ドン!")+"</span><h2>"+(finalStage? t("allWin") : tf("winT",{a:S.mapIdx+1}))+"</h2>"+
-        (finalStage? "<p class='hint' style='text-align:center'>"+t("allWinSub")+"</p>" : "<p class='hint'>"+tf("healNote",{h:heal})+"</p>")+
-        "<div class='cerItem' style='animation-delay:.15s'><span>"+t("cerSurv")+"</span><span><span class='cerNum num' data-final='"+aliveN+"'>0</span> <span class='num'>/ 4</span></span></div>"+
-        "<div class='cerItem' style='animation-delay:.55s'><span>"+(finalStage? t("cerTotalTurns") : t("cerTurns"))+"</span><span class='cerNum num' data-final='"+turnsUsed+"'>0</span></div>"+
-        "<div class='cerItem' style='animation-delay:.95s'><span>"+t("cerRating")+"</span><span class='gradeStamp' style='animation-delay:1.25s, 1.9s'>"+grade+"</span></div>"+
-        "<p class='hint cerLate' style='animation-delay:1.6s'>"+(finalStage? t("cerFormulaAll") : tf("cerFormula",{p:par}))+"</p>"+
-        "<div class='carrylist cerLate' style='animation-delay:1.75s'>"+carryList(heal)+"</div>"+
-        "<div class='cerLate' style='animation-delay:1.9s'><div class='btnrow'>"+
-        (finalStage? "<button class='btn primary' onclick='restartCampaign()'>"+t("againBtn")+"</button>"
-                    : "<button class='btn primary' onclick='nextMap()'>"+t("nextBtn")+" 《"+t("m"+(S.mapIdx+1))+"》</button>")+
-        "</div></div>"+
-        "<button class='skipBtn' onclick='skipCeremony()'>"+t("skipBtn")+"</button>"+
-        "</div>";
+        "<span class='bigsign'>"+G("victory",72,title)+"</span>"+
+        cerRow("team", t("cerSurv"), "<span><span class='cerNum num' data-final='"+aliveN+"'>0</span><span class='num'>/4</span></span>", .1)+
+        cerRow("time", finalStage? t("cerTotalTurns") : t("cerTurns"), "<span class='cerNum num' data-final='"+turnsUsed+"'>0</span>", .35)+
+        cerRow("trophy", t("cerRating"), "<span class='gradeStamp' style='animation-delay:.8s'>"+grade+"</span>", .6)+
+        (heal? cerRow("campfire", tf("healNote",{h:heal}), "<span class='num'>+"+heal+"</span>", .8) : "")+
+        "<div class='carry'>"+carryList(finalStage? null : heal)+"</div>"+
+        "<div class='btnrow'><button class='btn sq' type='button' aria-label='"+t("detail")+"' onclick='openSheet(WIN_WORDS)'>"+G("info",24,t("detail"))+"</button>"+
+        (finalStage? "<button class='btn primary' type='button' aria-label='"+t("againBtn")+"' onclick='restartCampaign()'>"+G("retry",26,t("againBtn"))+"</button>"
+                    : "<button class='btn primary' type='button' aria-label='"+esc(t("nextBtn")+" "+t("m"+next))+"' onclick='nextMap()'>"+G("play",24,t("nextBtn"))+G("stage",20,"")+"<span class='num'>"+(next+1)+"</span></button>")+
+        "</div></div>";
+      document.getElementById("ocard").setAttribute("aria-label", title);
       showOverlay(html);
       beep(659,0.1,"triangle",0.05); setTimeout(function(){ beep(784,0.1,"triangle",0.05); },110); setTimeout(function(){ beep(1046,0.22,"triangle",0.06); },1250);
       document.querySelectorAll(".cerNum").forEach(function(el, i){ countUp(el, +el.getAttribute("data-final"), 200+i*400); });
@@ -940,9 +942,12 @@
     }
     function onLose(){
       if(LOCK) LOCK.roundEnd();
-      showOverlay("<span class='bigonom'>敗…</span><h2>"+t("loseT")+"</h2>"+
-        "<p class='hint'>"+t("loseHint")+"</p>"+
-        "<div class='btnrow'><button class='btn danger' onclick='retryMap()'>"+t("retryBtn")+"</button><button class='btn' onclick='restartCampaign()'>"+t("restartBtn")+"</button></div>");
+      var again=" "+G("stage",20,"")+"<span class='num'>";
+      document.getElementById("ocard").setAttribute("aria-label", t("loseT"));
+      showOverlay("<span class='bigsign bad'>"+G("hp-ko",72,t("loseT"))+"</span>"+
+        "<div class='btnrow'><button class='btn sq' type='button' aria-label='"+t("detail")+"' onclick='sheetLose()'>"+G("info",24,t("detail"))+"</button>"+
+        "<button class='btn danger' type='button' aria-label='"+t("retryBtn")+"' onclick='retryMap()'>"+G("retry",24,t("retryBtn"))+again+(S.mapIdx+1)+"</span></button>"+
+        (S.mapIdx? "<button class='btn' type='button' aria-label='"+t("restartBtn")+"' onclick='restartCampaign()'>"+G("undo",24,t("restartBtn"))+again+"1</span></button>" : "")+"</div>");
     }
     function nextMap(){ hideOverlay(); loadMap(S.mapIdx+1, squadHP); }
     function retryMap(){ hideOverlay(); loadMap(S.mapIdx, S.mapStartHP); }
@@ -960,195 +965,203 @@
       return "";
     }
     function renderLogLine(){
-      var el=document.getElementById("lastlog");
+      var el=document.getElementById("lastlog");   // screen readers only; the sheet holds the whole log
       if(el) el.textContent= S.logEvents.length? logText(S.logEvents[0]) : "";
     }
 
     /* ================= RENDER ================= */
-    function elChip(el){ return "<span class='el el-"+el+"'>"+el+"</span>"; }
+    function elChip(el){ return "<span class='el el-"+el+"' role='img' aria-label='"+esc(elName(el))+"'>"+G(EL_SIGN[el],14,elName(el))+"</span>"; }
     function renderChrome(){
       document.documentElement.lang= LANG==="zh"?"zh-Hant":LANG;
-      document.getElementById("subtitle").textContent=t("subtitle");
-      document.getElementById("turnLabel").textContent=t("turn");
-      document.getElementById("btnWheel").textContent=t("wheel");
-      document.getElementById("btnHow").textContent=t("how");
-      document.getElementById("btnLog").textContent=t("log");
       var lbs=document.querySelectorAll("#langbar button");
-      for(var i=0;i<lbs.length;i++) lbs[i].classList.toggle("on", lbs[i].getAttribute("data-lang")===LANG);
+      for(var i=0;i<lbs.length;i++){ var on=lbs[i].getAttribute("data-lang")===LANG; lbs[i].classList.toggle("on", on); lbs[i].setAttribute("aria-pressed", on); }
       renderTitle();
     }
     var PENDING_STAGE=0;
     function renderTitle(){
       var ts=document.getElementById("titleScreen");
       if(!ts || !ts.classList.contains("show")) return;
-      var titleStr = LANG==="en" ? "TENYI" : (LANG==="ko" ? "천의" : "玉降天弈");
-      document.getElementById("titleChars").innerHTML= titleStr.split("").map(function(c,i){ return "<span style='animation-delay:"+(i*0.09)+"s'>"+c+"</span>"; }).join("");
-      document.getElementById("titleTag").textContent=t("titleTag");
-      document.getElementById("selStageLabel").textContent=t("selStage");
-      document.getElementById("btnStart").textContent=t("startBtn");
-      document.getElementById("stageRow").innerHTML=[0,1,2].map(function(i){
-        return "<button class='stageBtn"+(PENDING_STAGE===i?" on":"")+"' data-stage='"+i+"' type='button'>"+t("stageWord")+" "+(i+1)+" · "+t("m"+i)+"</button>";
+      document.getElementById("titleName").textContent= LANG==="en" ? "TENYI" : (LANG==="ko" ? "천의" : "玉降天弈");
+      // a stage = its strongest foe + how many stand there; a tier = stars; the note = what the tier changes
+      document.getElementById("stageRow").setAttribute("aria-label", t("selStage"));
+      document.getElementById("stageRow").innerHTML=MAPS.map(function(m,i){
+        var top=m.foes.slice().sort(function(a,b){ return b.hp-a.hp; })[0];
+        return "<button class='stageBtn"+(PENDING_STAGE===i?" on":"")+"' data-stage='"+i+"' aria-pressed='"+(PENDING_STAGE===i)+"' type='button' aria-label='"+esc(t("m"+i+"s")+" ("+t("m"+i)+")")+"'>"+
+          face(top,38)+"<span class='num'>"+(i+1)+"</span><span class='cnt num'>"+G("foe",15,t("foeLeft"))+m.foes.length+"</span></button>";
       }).join("");
-      document.getElementById("selDiffLabel").textContent=t("selDiff");
-      document.getElementById("diffRow").innerHTML=DIFF_ORDER.map(function(k){
-        return "<button class='stageBtn"+(k==="hell"?" hell":"")+(PENDING_DIFF===k?" on":"")+"' data-diff='"+k+"' aria-pressed='"+(PENDING_DIFF===k)+"' type='button'>"+t("diff_"+k)+"</button>";
+      document.getElementById("diffRow").setAttribute("aria-label", t("selDiff"));
+      document.getElementById("diffRow").innerHTML=DIFF_ORDER.map(function(k,i){
+        return "<button class='stageBtn"+(k==="hell"?" hell":"")+(PENDING_DIFF===k?" on":"")+"' data-diff='"+k+"' aria-pressed='"+(PENDING_DIFF===k)+"' type='button' aria-label='"+esc(t("diff_"+k))+"'>"+stars(i+1,18)+"<span class='num'>×"+DIFFS[k].hpMul+"</span></button>";
       }).join("");
       var pd=DIFFS[PENDING_DIFF];
-      document.getElementById("diffNote").textContent=tf("diffNote",{h:pd.hpMul, a:pd.atkAdd, m:pd.movAdd, r:pd.rest});
-      var tl=document.querySelectorAll("#titleLang button");
-      for(var i=0;i<tl.length;i++) tl[i].classList.toggle("on", tl[i].getAttribute("data-lang")===LANG);
+      setSign("diffNote", G("foe",18,t("foeLeft"))+ic("heart","×"+pd.hpMul,t("hp"))+ic("act-fight","+"+pd.atkAdd,t("atk"))+ic("boot","+"+pd.movAdd,t("mov"))+ic("campfire","+"+pd.rest,""), diffWords(PENDING_DIFF));
+      setSign("btnStart", G("play",28,t("startBtn")), t("startBtn"));
+      setSign("btnTitleInfo", G("info",24,t("info")), t("info"));
     }
+    function diffWords(k){ var d=DIFFS[k]; return tf("diffNote",{h:d.hpMul, a:d.atkAdd, m:d.movAdd, r:d.rest}); }
     function render(){
       renderChrome();
-      document.getElementById("mapPill").textContent=(S.diff.key!=="novice"? t("diff_"+S.diff.key)+" · " : "")+tf("mapOf",{a:S.mapIdx+1});
-      document.getElementById("mapName").textContent= window.innerWidth<480 ? t("m"+S.mapIdx) : t("m"+S.mapIdx)+"｜"+t("m"+S.mapIdx+"s");
-      document.getElementById("turnNum").textContent=S.turn;
-      var ph=document.getElementById("phasePill");
-      ph.textContent= S.phase==="player"? t("phaseP"):t("phaseF");
-      ph.className="pill "+(S.phase==="player"?"jade":"red");
-      document.getElementById("squad").innerHTML=SQUAD_DEF.map(function(d){
-        var u=S.units.filter(function(x){return x.key===d.key;})[0]; if(!u) return "";
-        var pct=Math.round(u.hp/u.maxHp*100);
-        return "<div class='sq"+(u.hp<=0?" dead":u.hasActed?" acted":"")+(pct<=30&&u.hp>0?" low":"")+"'>"+
-          "<div class='nm'>"+elChip(u.el)+" "+uname(u)+"</div>"+
-          "<div class='hpbar'><i style='width:"+pct+"%'></i></div>"+
-          "<div class='minipills'>"+
-          "<span class='mpill'>"+t("hp")+" <span class='num'>"+u.hp+"/"+u.maxHp+"</span></span>"+
-          "<span class='mpill'>"+t("atk")+" <span class='num'>"+u.atk+"</span></span>"+
-          "<span class='mpill'>"+t("mov")+" <span class='num'>"+(u.root?0:u.mov)+"</span></span>"+
-          "<span class='mpill'>"+t("rng")+" <span class='num'>"+u.rng+"</span></span>"+
-          "</div></div>";
-      }).join("");
+      layoutBoard();
+      var tier=DIFF_ORDER.indexOf(S.diff.key), mine=S.phase==="player", ready=allies().filter(function(u){return !u.hasActed;}).length;
+      setSign("mapPill", G("stage",16,t("stageWord"))+"<span class='num'>"+(S.mapIdx+1)+"/3</span>"+(tier? stars(tier+1,11):""),
+        (tier? t("diff_"+S.diff.key)+" · ":"")+tf("mapOf",{a:S.mapIdx+1})+" · "+t("m"+S.mapIdx));
+      setSign("turnPill", G("time",16,t("turn"))+"<span class='num'>"+S.turn+"</span>", t("turn")+" "+S.turn);
+      setSign("phasePill", mine? G("team",17,t("phaseP"))+"<span class='num'>"+ready+"</span>" : G("foe",17,t("phaseF"))+"<span class='num'>"+foes().length+"</span>",
+        mine? t("phaseP")+" · "+ready+" "+t("ready") : t("phaseF"));
+      document.getElementById("phasePill").className="pill "+(mine?"jade":"red");
       var sel=S.selected? S.units.filter(function(u){return u.id===S.selected;})[0] : null;
       var mv=(sel && S.phase==="player" && !sel.hasMoved && !sel.hasActed)? moveTiles(sel) : {};
       var atkSet={}; if(sel && !sel.hasActed){ attackTargets(sel).forEach(function(tt){ atkSet[tt.x+","+tt.y]=tt.id; }); }
       var peek=S.foePeek? S.units.filter(function(u){return u.id===S.foePeek;})[0] : null;
       var peekReach=peek? moveTiles(peek) : {};
       var html="";
-      for(var y=0;y<ROWS;y++) for(var x=0;x<COLS;x++){
-        var tc=terrainAt(S.mapIdx,x,y), k=x+","+y;
-        var cls="tile"+(((x+y)%2)?" alt":"")+(tc==="T"?" forest":tc==="#"?" rock":tc==="~"?" water":"");
+      var nr=VIEW.tall?COLS:ROWS, nc=VIEW.tall?ROWS:COLS;
+      for(var r=0;r<nr;r++) for(var c=0;c<nc;c++){
+        var x=VIEW.tall? COLS-1-r : c, y=VIEW.tall? c : r;
+        var tc=terrainAt(S.mapIdx,x,y), k=x+","+y, u=unitAt(x,y), say=[t("tile")+" "+(x+1)+","+(y+1)];
+        var cls="tile"+(((x+y)%2)?" alt":"")+(tc==="T"?" forest":tc==="#"?" rock":tc==="~"?" water":"")+(u?" held":"");
         if(mv[k]) cls+=" move";
         if(atkSet[k]) cls+=" atk";
         if(sel && sel.x===x && sel.y===y) cls+=" sel";
         if(peek && peekReach[k] && !mv[k]) cls+=" threat";
-        var u=unitAt(x,y);
-        var inner= tc==="T" ? "<span class='terr'>林</span>" : tc==="#" ? "<span class='terr'>石</span>" : tc==="~" ? "<span class='terr'>水</span>" : "";
+        var inner="";
+        if(TERR[tc]){ inner="<span class='terr'>"+G(TERR[tc][0], u?14:26, terrWord(tc))+"</span>"; say.push(terrWord(tc)); }
         if(u){
-          var pct2=Math.max(0,Math.round(u.hp/u.maxHp*100));
-          var st="";
-          if(u.burn>0) st+="<span class='st burn'>"+t("burnB")+"</span>";
-          if(u.root) st+="<span class='st root'>"+t("rootB")+"</span>";
-          var intent=(u.side==="foe" && S.phase==="player")? foeIntent(u) : null;
-          var intentTag= intent && intent.canHit ? "<span class='intent'>"+t("snipe")+"</span>" : "";
-          inner+="<div class='unit "+(u.side==="foe"?"foe":"")+(u.hasActed&&u.side==="ally"?" acted":"")+(u.boss?" boss":"")+(u.burn>0?" is-burn":"")+(u.root?" is-root":"")+" side-"+(u.side==="ally"?"ally":"foe")+"'>"+
-            st+intentTag+"<span class='face'>"+u.face+"</span>"+
-            "<span class='uhp'><i style='width:"+pct2+"%'></i></span></div>";
+          var intent=(u.side==="foe" && S.phase==="player")? foeIntent(u) : null, aims=intent && intent.canHit;
+          inner+=token(u, (aims? "<span class='mk intent'>"+G("aim",13,t("intentHit"))+"</span>":"")+
+            (u.burn>0? "<span class='mk burn'>"+G("elem-fire",12,t("reactBurn"))+"</span>":"")+(u.root? "<span class='mk root'>"+G("rooted",12,t("reactRoot"))+"</span>":""));
+          say.push(uname(u), elName(u.el), t("hp")+" "+u.hp+"/"+u.maxHp);
+          if(u.side==="foe") say.push(t("foeLeft"));
+          if(aims) say.push(t("intentHit"));
         }
-        html+="<button class='tile "+cls+"' data-x='"+x+"' data-y='"+y+"' aria-label='"+t("tile")+" "+(x+1)+","+(y+1)+"'>"+inner+"</button>";
+        html+="<button class='"+cls+"' data-x='"+x+"' data-y='"+y+"' type='button' aria-label='"+esc(say.join(" · "))+"'>"+inner+"</button>";
       }
       document.getElementById("board").innerHTML=html;
       var tiles=document.querySelectorAll(".tile");
       for(var i=0;i<tiles.length;i++) tiles[i].addEventListener("click", onTile);
-      renderPanel(sel, peek);
+      renderDock(sel, peek);
       renderLogLine();
     }
-    function unitCard(u){
-      return "<h2>"+elChip(u.el)+" "+uname(u)+(u.boss?" <span class='pill gold'>"+t("boss")+"</span>":"")+"</h2>"+
-      "<div class='rows'>"+
-      "<span class='pill'>"+t("hp")+" <span class='num'>"+u.hp+" / "+u.maxHp+"</span></span>"+
-      "<span class='pill light'>"+t("atk")+" <span class='num'>"+u.atk+"</span></span>"+
-      "<span class='pill light'>"+t("mov")+" <span class='num'>"+(u.root?0:u.mov)+"</span></span>"+
-      "<span class='pill light'>"+t("rng")+" <span class='num'>"+u.rng+"</span></span>"+
-      (u.burn>0?"<span class='pill red'>"+t("burnTag")+" −<span class='num'>"+u.burn+"</span></span>":"")+
-      (u.root?"<span class='pill red'>"+t("rootTag")+"</span>":"")+
-      "</div>";
+    function terrWord(tc){ return tc==="T"? t("forest") : window.DawnGlyph? DawnGlyph.name(TERR[tc][0], LANG) : tc; }
+
+    /* ================= DOCK (signs + numbers under the board) ================= */
+    function stats(u){
+      return ic("heart",u.hp+"/"+u.maxHp,t("hp"))+ic("act-fight",u.atk,t("atk"))+ic("boot",u.root?0:u.mov,t("mov"))+ic("distance",u.rng,t("rng"))+
+        (u.burn>0? ic("elem-fire","−"+u.burn,t("reactBurn"),16,"hurt"):"");
     }
-    function renderPanel(sel, peek){
+    function statWords(u){
+      return uname(u)+" · "+elName(u.el)+" · "+t("hp")+" "+u.hp+"/"+u.maxHp+" · "+t("atk")+" "+u.atk+" · "+t("mov")+" "+(u.root?0:u.mov)+" · "+t("rng")+" "+u.rng;
+    }
+    function who(u){ return "<span class='who'>"+face(u,34)+elChip(u.el)+"</span>"; }
+    function dockBtn(id, cls, sign, words){ return "<button class='btn "+cls+"' id='"+id+"' type='button' aria-label='"+esc(words)+"'>"+sign+"</button>"; }
+    function onClick(id, fn){ var b=document.getElementById(id); if(b) b.addEventListener("click", fn); }
+    function counterOf(f){ return f.def.hp-f.hit.dmg>0 && dist(f.att,f.def)<=f.def.rng ? computeHit(f.def, f.att) : null; }
+    function renderDock(sel, peek){
       var p=document.getElementById("panel");
       if(S.phase==="foe"){
-        p.innerHTML="<h2>"+t("foePhase")+"</h2><p class='hint'>"+t("foePhaseHint")+"</p><div class='lastlog' id='lastlog'></div>";
+        var seen=false;
+        p.innerHTML="<div class='queue' role='img' aria-label='"+esc(t("phaseF"))+"'>"+foes().map(function(u){
+          var now=u.id===S.acting; if(now) seen=true;
+          return "<span class='"+(now?"now":!seen&&S.acting?"past":"")+"'>"+face(u,28)+"</span>"; }).join("")+"</div>";
         return;
       }
       if(S.forecast){
-        var f=S.forecast, hit=f.hit, att=f.att, def=f.def;
-        var counter=null;
-        if(def.hp-hit.dmg>0 && dist(att,def)<=def.rng) counter=computeHit(def, att);
-        p.innerHTML="<h2>"+t("forecast")+"</h2>"+unitCard(att)+
-          "<div class='forecast'>"+
-          "<span class='big'>→ "+uname(def)+"</span>"+
-          "<span class='pill red'>"+t("dmg")+" <span class='num'>"+hit.dmg+"</span></span>"+
-          "<span class='pill light'>"+elName(att.el)+" → "+elName(def.el)+"：<span class='"+(hit.mult>1?"rel-strong":hit.mult<1?"rel-weak":"")+"'>"+t(hit.relKey)+" ×"+hit.mult+"</span></span>"+
-          (hit.terr?"<span class='pill light'>"+t("forest")+" −<span class='num'>2</span></span>":"")+
-          (hit.reaction?"<span class='pill gold'>"+t(hit.reaction.key)+"（"+t(hit.reaction.descKey)+"）</span>":"")+
-          (def.hp-hit.dmg<=0?"<span class='pill jade'>"+t("canKill")+"</span>":"")+
-          (counter?"<span class='pill'>"+t("counter")+" <span class='num'>"+counter.dmg+"</span>（"+t(counter.relKey)+"）</span>":"<span class='pill light'>"+t("noCounter")+"</span>")+
-          "</div>"+
-          "<div class='btnrow'><button class='btn danger' id='btnConfirm'>"+t("confirm")+"</button><button class='btn' id='btnCancelFc'>"+t("cancel")+"</button></div>"+
-          "<div class='lastlog' id='lastlog'></div>";
-        document.getElementById("btnConfirm").addEventListener("click", function(){ var ff=S.forecast; if(ff && !S.busy) doAttack(ff.att, ff.def); });
-        document.getElementById("btnCancelFc").addEventListener("click", function(){ S.forecast=null; render(); });
+        var f=S.forecast, hit=f.hit, counter=counterOf(f), kill=f.def.hp-hit.dmg<=0;
+        p.innerHTML="<button class='card' id='btnCard' type='button' aria-label='"+esc(t("forecast")+" · "+uname(f.att)+" → "+uname(f.def)+" · "+t("dmg")+" "+hit.dmg+" · "+t(hit.relKey)+(kill?" · "+t("canKill"):"")+" · "+(counter? t("counter")+" "+counter.dmg : t("noCounter")))+"'>"+who(f.def)+
+          "<span class='st'>"+ic("heart",f.def.hp+"→"+Math.max(0,f.def.hp-hit.dmg),t("hp"),17,"hurt")+
+          ic(hit.mult>1?"crit":hit.mult<1?"aegis":"act-fight","×"+hit.mult,t(hit.relKey))+
+          (kill? ic("hp-ko","",t("canKill"),17,"good"):"")+
+          (hit.terr? ic("terrain-forest","−"+hit.terr,t("forest")):"")+
+          (hit.reaction&&!kill? ic(hit.reaction.key==="reactBurn"?"elem-fire":"rooted", hit.reaction.key==="reactBurn"?"3":"", t(hit.reaction.key)):"")+
+          (counter? ic("counter","−"+counter.dmg,t("counter")):"")+"</span></button>"+
+          dockBtn("btnCancelFc","sq",G("close",22,t("cancel")),t("cancel"))+dockBtn("btnConfirm","sq danger",G("act-fight",28,t("confirm")),t("confirm"));
+        onClick("btnConfirm", function(){ var ff=S.forecast; if(ff && !S.busy) doAttack(ff.att, ff.def); });
+        onClick("btnCancelFc", function(){ S.forecast=null; render(); });
+        onClick("btnCard", sheetForecast);
         return;
       }
       if(peek){
         var intent=foeIntent(peek);
-        p.innerHTML=unitCard(peek)+
-          "<p class='hint'>"+t("intent")+" <b>"+(intent?uname(intent.target):"—")+"</b>"+(intent&&intent.canHit?" — <b style='color:var(--danger)'>"+t("intentHit")+"</b>":" — "+t("intentFar"))+"。"+t("intentFormula")+"</p>"+
-          "<div class='btnrow'><button class='btn' id='btnClosePeek'>"+t("close")+"</button></div>"+
-          "<div class='lastlog' id='lastlog'></div>";
-        document.getElementById("btnClosePeek").addEventListener("click", function(){ S.foePeek=null; render(); });
+        p.innerHTML="<button class='card' id='btnCard' type='button' aria-label='"+esc(statWords(peek))+"'>"+who(peek)+"<span class='st'>"+stats(peek)+
+          (intent? "<span class='ic"+(intent.canHit?" hurt":"")+"'>"+G("aim",16,t("target"))+face(intent.target,20)+"</span>":"")+"</span></button>"+
+          dockBtn("btnClosePeek","sq",G("close",22,t("close")),t("close"));
+        onClick("btnClosePeek", function(){ S.foePeek=null; render(); });
+        onClick("btnCard", function(){ sheetUnit(peek); });
         return;
       }
       if(sel){
-        p.innerHTML=unitCard(sel)+
-          "<p class='hint'>"+(!sel.hasMoved? tf("selMove",{n:(sel.root?0:sel.mov)}) : t("selMoved"))+" "+(!sel.hasActed? t("selAtk"):"")+"</p>"+
-          "<div class='btnrow'>"+
-          (!sel.hasActed?"<button class='btn goldb' id='btnWait'>"+t("wait")+"</button>":"")+
-          "<button class='btn' id='btnDesel'>"+t("cancelSel")+"</button></div>"+
-          "<div class='lastlog' id='lastlog'></div>";
-        var w=document.getElementById("btnWait");
-        if(w) w.addEventListener("click", function(){ sel.hasActed=true; sel.hasMoved=true; S.selected=null; render(); maybeAutoEnd(); });
-        document.getElementById("btnDesel").addEventListener("click", function(){ S.selected=null; render(); });
+        p.innerHTML="<button class='card' id='btnCard' type='button' aria-label='"+esc(statWords(sel))+"'>"+who(sel)+"<span class='st'>"+stats(sel)+"</span></button>"+
+          dockBtn("btnDesel","sq",G("close",22,t("cancelSel")),t("cancelSel"))+(!sel.hasActed? dockBtn("btnWait","sq goldb",G("pause",22,t("wait")),t("wait")):"");
+        onClick("btnWait", function(){ sel.hasActed=true; sel.hasMoved=true; S.selected=null; render(); maybeAutoEnd(); });
+        onClick("btnDesel", function(){ S.selected=null; render(); });
+        onClick("btnCard", function(){ sheetUnit(sel); });
         return;
       }
-      var remain=allies().filter(function(u){return !u.hasActed;}).length;
-      p.innerHTML="<h2>"+t("pick")+"</h2>"+
-        "<p class='hint'>"+t("pickHint")+" <span class='pill jade'><span class='num'>"+remain+"</span>"+(t("units")?" "+t("units"):"")+"</span> "+t("pickHint2")+"</p>"+
-        "<div class='btnrow'><button class='btn primary' id='btnEnd'>"+t("endTurn")+"</button></div>"+
-        "<div class='lastlog' id='lastlog'></div>";
-      document.getElementById("btnEnd").addEventListener("click", startEnemyPhase);
+      p.innerHTML=dockBtn("btnInfo","sq",G("info",24,t("info")),t("info"))+dockBtn("btnEnd","primary",G("skip",24,t("endTurn"))+G("foe",24,""),t("endTurn"));
+      onClick("btnEnd", startEnemyPhase);
+      onClick("btnInfo", sheetInfo);
     }
     function maybeAutoEnd(){ if(allies().every(function(u){return u.hasActed;})){ setTimeout(function(){ if(S.phase==="player" && !S.busy) startEnemyPhase(); }, 500); } }
 
     /* ================= INFO SHEETS ================= */
-    function openSheet(html){ document.getElementById("scard").innerHTML=html; document.getElementById("sheet").classList.add("show"); }
-    function closeSheet(){ document.getElementById("sheet").classList.remove("show"); }
-    function sheetWheel(){
-      openSheet("<h2>"+t("wheelTitle")+"</h2>"+
-      "<div class='wheelbox'><svg width='118' height='118' viewBox='0 0 118 118' role='img' aria-label='"+t("wheelAlt")+"'>"+
+    var SHEET_BACK=null;
+    function openSheet(html){
+      var c=document.getElementById("scard");
+      if(!document.getElementById("sheet").classList.contains("show")) SHEET_BACK=document.activeElement && document.activeElement.id;
+      c.innerHTML="<button class='x' id='btnSheetX' type='button' aria-label='"+t("close")+"' onclick='closeSheet()'>"+G("close",22,t("close"))+"</button>"+html;
+      document.getElementById("sheet").classList.add("show"); c.scrollTop=0;
+      document.getElementById("btnSheetX").focus({preventScroll:true});
+    }
+    function closeSheet(){
+      document.getElementById("sheet").classList.remove("show");
+      var b=SHEET_BACK && document.getElementById(SHEET_BACK); if(b) b.focus({preventScroll:true});
+    }
+    function legend(rows){ return "<dl class='legend'>"+rows.map(function(r){ return "<dt>"+r[0]+"</dt><dd>"+r[1]+"</dd>"; }).join("")+"</dl>"; }
+    function unitWords(u){
+      var rows=[[G("heart",20),t("hp")+" <b class='num'>"+u.hp+" / "+u.maxHp+"</b>"],[G("act-fight",20),t("atk")+" <b class='num'>"+u.atk+"</b>"],
+        [G("boot",20),t("mov")+" <b class='num'>"+(u.root?0:u.mov)+"</b>"],[G("distance",20),t("rng")+" <b class='num'>"+u.rng+"</b>"],[elChip(u.el),elName(u.el)]];
+      if(u.boss) rows.push([G("royale",20),t("boss")]);
+      if(u.burn>0) rows.push([G("elem-fire",20),t("burnTag")+" −"+u.burn]);
+      if(u.root) rows.push([G("rooted",20),t("rootTag")]);
+      return "<h2>"+face(u,32)+uname(u)+"</h2>"+legend(rows);
+    }
+    function sheetUnit(u){
+      var extra;
+      if(u.side==="foe"){ var it=foeIntent(u); extra="<p>"+t("intent")+" <b>"+(it?uname(it.target):"—")+"</b> — "+(it&&it.canHit? "<b class='hurt'>"+t("intentHit")+"</b>" : t("intentFar"))+"</p><p>"+t("intentFormula")+"</p>"; }
+      else extra="<p>"+(u.hasMoved? t("selMoved") : tf("selMove",{n:u.root?0:u.mov}))+" "+(u.hasActed? "" : t("selAtk"))+"</p>";
+      openSheet(unitWords(u)+extra);
+    }
+    function sheetForecast(){
+      var f=S.forecast; if(!f) return;
+      var h=f.hit, c=counterOf(f), rows=[[G("act-fight",20),t("dmg")+" <b class='num'>"+h.dmg+"</b>"],
+        [elChip(f.att.el),elName(f.att.el)+" → "+elName(f.def.el)+"：<b>"+t(h.relKey)+" ×"+h.mult+"</b>"]];
+      if(h.terr) rows.push([G("terrain-forest",20),t("forest")+" −"+h.terr]);
+      if(h.reaction) rows.push([G(h.reaction.key==="reactBurn"?"elem-fire":"rooted",20),t(h.reaction.key)+"："+t(h.reaction.descKey)]);
+      if(f.def.hp-h.dmg<=0) rows.push([G("hp-ko",20),t("canKill")]);
+      rows.push([G("counter",20), c? t("counter")+" <b class='num'>"+c.dmg+"</b>（"+t(c.relKey)+"）" : t("noCounter")]);
+      openSheet("<h2>"+uname(f.att)+" → "+uname(f.def)+"</h2><p>"+t("forecast")+"</p>"+legend(rows));
+    }
+    function sheetLose(){ openSheet("<h2>"+t("loseT")+"</h2><p>"+t("loseHint")+"</p>"); }
+    function wheelSvg(){
+      function node(x,y,el,bg){ return "<circle cx='"+x+"' cy='"+y+"' r='13' fill='"+bg+"'/>"+(window.DawnGlyph? DawnGlyph.svg(EL_SIGN[el],{size:17,color:"#fff",ink:"#0006"}).replace("<svg ","<svg x='"+(x-8.5)+"' y='"+(y-8.5)+"' ") : ""); }
+      return "<div class='wheelbox'><svg width='164' height='164' viewBox='0 -2 118 118' role='img' aria-label='"+t("wheelAlt")+"'>"+
       "<defs><marker id='ar' viewBox='0 0 10 10' refX='8' refY='5' markerWidth='5' markerHeight='5' orient='auto-start-reverse'><path d='M0,0 L10,5 L0,10 z' fill='#b08d4a'/></marker></defs>"+
-      "<g stroke='#b08d4a' stroke-width='2' fill='none'><line x1='59' y1='16' x2='95' y2='44' marker-end='url(#ar)'/><line x1='98' y1='52' x2='80' y2='90' marker-end='url(#ar)'/><line x1='72' y1='97' x2='46' y2='97' marker-end='url(#ar)'/><line x1='38' y1='90' x2='20' y2='52' marker-end='url(#ar)'/><line x1='23' y1='44' x2='52' y2='16' marker-end='url(#ar)'/></g>"+
-      "<g font-family='Noto Serif TC,serif' font-weight='900' font-size='14' text-anchor='middle'>"+
-      "<circle cx='59' cy='12' r='12' fill='#c9502e'/><text x='59' y='17' fill='#fff'>火</text>"+
-      "<circle cx='102' cy='48' r='12' fill='#4d9b57'/><text x='102' y='53' fill='#fff'>木</text>"+
-      "<circle cx='84' cy='101' r='12' fill='#9a7b4f'/><text x='84' y='106' fill='#fff'>土</text>"+
-      "<circle cx='34' cy='101' r='12' fill='#3d7ea6'/><text x='34' y='106' fill='#fff'>水</text>"+
-      "<circle cx='16' cy='48' r='12' fill='#c9a227'/><text x='16' y='53' fill='#fff'>金</text></g></svg>"+
-      "<div class='wheellegend'>"+t("cycle")+"<br/>"+
-      t("strongX")+" <span class='pill red'>×1.5</span> "+t("weakX")+" <span class='pill' style='background:#3d7ea6'>×0.7</span><br/>"+
-      t("react1")+" <span class='pill light'>"+t("burnW")+" <span class='num'>3</span></span><br/>"+
-      t("react2")+" <span class='pill light'>"+t("mov0")+" <span class='num'>0</span></span><br/>"+
-      t("terrW")+"</div></div>"+
-      "<div class='btnrow'><button class='btn primary' onclick='closeSheet()'>"+t("close")+"</button></div>");
+      "<g stroke='#b08d4a' stroke-width='2' fill='none'>"+WHEEL_ARROWS+"</g>"+
+      node(59,12,"火","#b8401f")+node(102,48,"金","#8a6c10")+node(84,101,"木","#2f7a3a")+node(34,101,"土","#7d6039")+node(16,48,"水","#2b6690")+"</svg></div>";
     }
-    function sheetHow(){
-      openSheet("<h2>"+t("howTitle")+"</h2><p class='hint'>"+t("howBody")+"</p>"+
-      "<div class='btnrow'><button class='btn primary' onclick='closeSheet()'>"+t("close")+"</button></div>");
-    }
-    function sheetLog(){
-      openSheet("<h2>"+t("logTitle")+"</h2><div class='fulllog'>"+
-      (S.logEvents.length? S.logEvents.map(function(ev){ return "<div>"+logText(ev)+"</div>"; }).join("") : "")+
-      "</div><div class='btnrow'><button class='btn primary' onclick='closeSheet()'>"+t("close")+"</button></div>");
+    // clockwise: fire > metal > wood > earth > water > fire, the same order as KE
+    var WHEEL_ARROWS="<line x1='70' y1='21' x2='90' y2='38' marker-end='url(#ar)'/><line x1='98' y1='62' x2='89' y2='86' marker-end='url(#ar)'/><line x1='70' y1='101' x2='49' y2='101' marker-end='url(#ar)'/><line x1='29' y1='87' x2='21' y2='63' marker-end='url(#ar)'/><line x1='27' y1='38' x2='47' y2='21' marker-end='url(#ar)'/>";
+    // the one place with all the words: how to play, what each sign means, the elements, the stages and tiers, the log
+    function sheetInfo(){
+      openSheet("<h2>"+t("howTitle")+"</h2><p>"+t("howBody")+"</p>"+
+      "<h3>"+t("signs")+"</h3>"+legend([[G("heart",20),t("hp")],[G("act-fight",20),t("atk")],[G("boot",20),t("mov")],[G("distance",20),t("rng")],[G("time",20),t("turn")],
+        [G("aim",20),t("intentHit")],[G("counter",20),t("counter")],[G("hp-ko",20),t("canKill")],[G("pause",20),t("wait")],[G("skip",20),t("endTurn")],[G("terrain-forest",20),t("forest")+" −2 · "+t("resist")]])+
+      "<h3>"+t("wheelTitle")+"</h3>"+wheelSvg()+"<p>"+t("cycle")+"</p>"+
+      legend([[G("crit",20),t("strongX")+" ×1.5"],[G("aegis",20),t("weakX")+" ×0.7"],[G("elem-fire",20),t("react1")+" "+t("burnW")+" 3"],[G("rooted",20),t("react2")+" "+t("mov0")+" 0"]])+
+      "<p>"+t("terrW")+"</p>"+
+      "<h3>"+t("selStage")+"</h3>"+[0,1,2].map(function(i){ return "<p>"+t("m"+i)+"<br>"+t("m"+i+"s")+"</p>"; }).join("")+
+      "<h3>"+t("selDiff")+"</h3>"+legend(DIFF_ORDER.map(function(k,i){ return [stars(i+1,13), "<b>"+t("diff_"+k)+"</b> "+diffWords(k)]; }))+
+      (S.logEvents.length? "<h3>"+t("logTitle")+"</h3><div class='fulllog'>"+S.logEvents.map(function(ev){ return "<div>"+logText(ev)+"</div>"; }).join("")+"</div>" : ""));
     }
 
     /* ================= INPUT ================= */
@@ -1188,11 +1201,7 @@
       var b=e.target.closest("button"); if(!b) return;
       setLang(b.getAttribute("data-lang"));
     });
-    window.addEventListener("resize", function(){ render(); });
-    document.getElementById("titleLang").addEventListener("click", function(e){
-      var b=e.target.closest("button"); if(!b) return;
-      setLang(b.getAttribute("data-lang"));
-    });
+    window.addEventListener("resize", function(){ if(!S.busy) render(); });
     document.getElementById("stageRow").addEventListener("click", function(e){
       var b=e.target.closest("button"); if(!b) return;
       PENDING_STAGE=+b.getAttribute("data-stage"); beep(660,0.04,"triangle",0.03); renderTitle();
@@ -1210,9 +1219,11 @@
       SQUAD_DEF.forEach(function(d){ squadHP[d.key]=d.hp; }); S.totalTurns=0; S.logEvents=[];
       loadMap(PENDING_STAGE, squadHP);
     });
-    document.getElementById("btnWheel").addEventListener("click", sheetWheel);
-    document.getElementById("btnHow").addEventListener("click", sheetHow);
-    document.getElementById("btnLog").addEventListener("click", sheetLog);
+    document.getElementById("btnTitleInfo").addEventListener("click", sheetInfo);
+    // the ceremony is short; a tap anywhere on it finishes the count
+    document.getElementById("ocard").addEventListener("click", skipCeremony);
+    document.getElementById("sheet").addEventListener("click", function(e){ if(e.target===this) closeSheet(); });
+    document.addEventListener("keydown", function(e){ if(e.key==="Escape" && document.getElementById("sheet").classList.contains("show")) closeSheet(); });
 
     /* GAME FOCUS LOCK (Hector GOLD 2026-11-21) — the one shared Dawn component (DawnFocusLock v1).
        Top-right of the HUD bar above the board, 44px hit / 22px padlock showing the current state;
@@ -1308,7 +1319,7 @@ setTimeout(mount,600);setTimeout(mount,1800);
 
 <!-- DAWN GAME SETTINGS (遊戲畫面第一法): language, sound, redeem code / tester unlock live behind one ⚙ — shared lib https://dawnstudio.app/lib/dawn-game-settings/v1/, config only here -->
 <script src="https://dawnstudio.app/lib/dawn-game-settings/v1/dawn-game-settings.js"></script>
-<script>if(window.DawnGameSettings)DawnGameSettings.mount({"langKey":"tianyi-lang","reserve":[".head","#subtitle"],"sections":[{"key":"lang","sel":".langbar"}]});</script>
+<script>if(window.DawnGameSettings)DawnGameSettings.mount({"langKey":"tianyi-lang","reserve":["#hud"],"sections":[{"key":"lang","sel":".langbar"}]});</script>
 <!-- /DAWN GAME SETTINGS -->
 </body>
 </html>
