@@ -153,14 +153,14 @@
       @keyframes markin{from{transform:translateY(-22px) scale(1.12);}to{transform:none;}}
       .titleCard h1{font-family:"Noto Serif TC",serif; font-weight:900; font-size:clamp(34px,11vw,52px); line-height:1.15; letter-spacing:.06em; margin:0; color:#f3e9cf; text-shadow:0 2px 6px #000a;}
       .stageRow{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; width:100%;}
-      .stageBtn{min-height:56px; padding:8px 4px; border-radius:12px; border:2px solid #6d5a36; background:#212428; color:#ece7da; font-weight:700; font-size:17px; display:flex; align-items:center; justify-content:center; gap:5px; --glyph-ink:#212428;}
-      .stageRow .stageBtn{flex-direction:column;} #stageRow .stageBtn{min-height:104px;}
-      #diffRow .stageBtn{gap:2px; font-size:15px;}
+      .btn.stage{min-height:56px; padding:8px 4px; border-color:#6d5a36; background:#212428; color:#ece7da; font-weight:700; display:flex; gap:5px; white-space:normal; flex:initial; --glyph-ink:#212428;}
+      .stageRow .btn.stage{flex-direction:column;} #stageRow .btn.stage{min-height:104px;}
+      #diffRow .btn.stage{gap:2px; font-size:15px;}
       /* the board waits behind the title: not painted, not reachable by keyboard */
       body:has(#titleScreen.show) .wrap{visibility:hidden;}
-      .stageBtn .cnt{display:inline-flex; align-items:center; gap:4px; color:#cbbd97; font-size:15px;}
-      .stageBtn.on{border-color:var(--gold); background:#3a2f14; color:#ffe9a8; --glyph-ink:#3a2f14;} .stageBtn.on .cnt{color:#ffe9a8;}
-      .stageBtn.hell{color:#ff9d8a;} .stageBtn.hell.on{border-color:#ff6b57; background:#4a1712; color:#ffd2c8;}
+      .btn.stage .cnt{display:inline-flex; align-items:center; gap:4px; color:#cbbd97; font-size:15px;}
+      .btn.stage.on{border-color:var(--gold); background:#3a2f14; color:#ffe9a8; --glyph-ink:#3a2f14;} .btn.stage.on .cnt{color:#ffe9a8;}
+      .btn.stage.hell{color:#ff9d8a;} .btn.stage.hell.on{border-color:#ff6b57; background:#4a1712; color:#ffd2c8;}
       .diffNote{color:#e0d3b0; font-size:16px; margin:0; display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:6px 14px;}
       .ic{display:inline-flex; align-items:center; gap:4px; white-space:nowrap;}
       .goRow{display:flex; gap:10px; width:100%;}
@@ -191,7 +191,7 @@
       .btn.primary{background:var(--jade-d); border-color:var(--jade-d); color:#fff; --glyph-ink:var(--jade-d);}
       .btn.danger{background:var(--danger); border-color:var(--danger); color:#fff;}
       .btn.goldb{background:var(--gold); border-color:#a97c22; color:#241a05;}
-      .btn:active,.stageBtn:active,.card:active{transform:translateY(1px);}
+      .btn:active,.card:active{transform:translateY(1px);}
       /* the unit card: signs + numbers; a tap opens the words */
       .card{flex:1; min-width:0; height:58px; display:grid; grid-template-columns:auto 1fr; align-items:center; gap:8px; padding:0 4px; border:0; border-radius:10px; background:none; color:var(--ink); text-align:left; font-size:15px; font-weight:700;}
       .card .who{display:flex; align-items:center; gap:2px; --glyph-ink:var(--panel);}
@@ -208,7 +208,7 @@
       .ocard h2{font-family:"Noto Serif TC",serif; font-size:21px; line-height:1.35; margin:0 52px 10px 0; text-wrap:balance; display:flex; align-items:center; gap:8px;}
       .ocard h3{font-size:16px; margin:22px 0 8px;}
       .ocard p{font-size:15px; line-height:1.65; margin:8px 0;}
-      .ocard .x{position:sticky; float:right; top:0; width:44px; height:44px; margin:-6px -6px 0 0; border:0; border-radius:50%; background:var(--panel); color:var(--ink); display:grid; place-items:center; z-index:2;}
+      .btn.close{position:sticky; float:right; top:0; width:44px; height:44px; min-height:0; margin:-6px -6px 0 0; padding:1px 6px; border:0; border-radius:50%; display:grid; place-items:center; z-index:2;}
       .btnrow{display:flex; gap:8px; margin-top:14px;}
       .legend{display:grid; grid-template-columns:auto 1fr; gap:9px 12px; align-items:center; font-size:15px; line-height:1.45; margin:0;}
       .legend dt{display:flex; justify-content:center; min-width:26px;} .legend dd{margin:0;}
@@ -986,12 +986,12 @@
       document.getElementById("stageRow").setAttribute("aria-label", t("selStage"));
       document.getElementById("stageRow").innerHTML=MAPS.map(function(m,i){
         var top=m.foes.slice().sort(function(a,b){ return b.hp-a.hp; })[0];
-        return "<button class='stageBtn"+(PENDING_STAGE===i?" on":"")+"' data-stage='"+i+"' aria-pressed='"+(PENDING_STAGE===i)+"' type='button' aria-label='"+esc(t("m"+i+"s")+" ("+t("m"+i)+")")+"'>"+
+        return "<button class='btn stage"+(PENDING_STAGE===i?" on":"")+"' data-stage='"+i+"' aria-pressed='"+(PENDING_STAGE===i)+"' type='button' aria-label='"+esc(t("m"+i+"s")+" ("+t("m"+i)+")")+"'>"+
           face(top,38)+"<span class='num'>"+(i+1)+"</span><span class='cnt num'>"+G("foe",15,t("foeLeft"))+m.foes.length+"</span></button>";
       }).join("");
       document.getElementById("diffRow").setAttribute("aria-label", t("selDiff"));
       document.getElementById("diffRow").innerHTML=DIFF_ORDER.map(function(k,i){
-        return "<button class='stageBtn"+(k==="hell"?" hell":"")+(PENDING_DIFF===k?" on":"")+"' data-diff='"+k+"' aria-pressed='"+(PENDING_DIFF===k)+"' type='button' aria-label='"+esc(t("diff_"+k))+"'>"+stars(i+1,18)+"<span class='num'>×"+DIFFS[k].hpMul+"</span></button>";
+        return "<button class='btn stage"+(k==="hell"?" hell":"")+(PENDING_DIFF===k?" on":"")+"' data-diff='"+k+"' aria-pressed='"+(PENDING_DIFF===k)+"' type='button' aria-label='"+esc(t("diff_"+k))+"'>"+stars(i+1,18)+"<span class='num'>×"+DIFFS[k].hpMul+"</span></button>";
       }).join("");
       var pd=DIFFS[PENDING_DIFF];
       setSign("diffNote", G("foe",18,t("foeLeft"))+ic("heart","×"+pd.hpMul,t("hp"))+ic("act-fight","+"+pd.atkAdd,t("atk"))+ic("boot","+"+pd.movAdd,t("mov"))+ic("campfire","+"+pd.rest,""), diffWords(PENDING_DIFF));
@@ -1108,7 +1108,7 @@
     function openSheet(html){
       var c=document.getElementById("scard");
       if(!document.getElementById("sheet").classList.contains("show")) SHEET_BACK=document.activeElement && document.activeElement.id;
-      c.innerHTML="<button class='x' id='btnSheetX' type='button' aria-label='"+t("close")+"' onclick='closeSheet()'>"+G("close",22,t("close"))+"</button>"+html;
+      c.innerHTML="<button class='btn close' id='btnSheetX' type='button' aria-label='"+t("close")+"' onclick='closeSheet()'>"+G("close",22,t("close"))+"</button>"+html;
       document.getElementById("sheet").classList.add("show"); c.scrollTop=0;
       document.getElementById("btnSheetX").focus({preventScroll:true});
     }
