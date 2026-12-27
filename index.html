@@ -250,7 +250,7 @@
       <div class="sr" id="lastlog" aria-live="polite"></div>
     </div>
 
-    <div class="overlay titleOv show" id="titleScreen"><div class="titleCard">
+    <div class="overlay titleOv show" id="titleScreen" data-must-answer="start screen: no game runs behind it until a stage starts"><div class="titleCard">
       <img class="titleMark" src="/icon-192.png" width="112" height="112" alt="" />
       <h1 id="titleName"></h1>
       <div class="langbar" id="langbar">
@@ -264,7 +264,7 @@
       <p class="diffNote num" id="diffNote" role="img"></p>
       <div class="goRow"><button class="btn goldb" id="btnStart" type="button"></button><button class="btn sq" id="btnTitleInfo" type="button"></button></div>
     </div></div>
-    <div class="overlay" id="overlay"><div class="ocard" id="ocard" role="dialog" aria-modal="true"></div></div>
+    <div class="overlay" id="overlay" data-must-answer="result card: the round is over, pick next, retry or restart"><div class="ocard" id="ocard" role="dialog" aria-modal="true"></div></div>
     <div class="overlay" id="sheet"><div class="ocard" id="scard" role="dialog" aria-modal="true" tabindex="-1"></div></div>
     <script>
     "use strict";
@@ -1222,7 +1222,12 @@
     document.getElementById("btnTitleInfo").addEventListener("click", sheetInfo);
     // the ceremony is short; a tap anywhere on it finishes the count
     document.getElementById("ocard").addEventListener("click", skipCeremony);
-    document.getElementById("sheet").addEventListener("click", function(e){ if(e.target===this) closeSheet(); });
+    // popups close on an outside press (conv-679): one handler, overlay id -> the function its close button uses.
+    // The press must start and end on the backdrop. A data-must-answer overlay is not listed: only its own buttons leave it.
+    var OVERLAY_CLOSE={sheet:closeSheet}, pressedOn=null, releasedOn=null;
+    document.addEventListener("pointerdown", function(e){ pressedOn=e.target; }, true);
+    document.addEventListener("pointerup", function(e){ releasedOn=e.target; }, true);   // a drag clicks the common ancestor, so e.target alone is not enough
+    document.addEventListener("click", function(e){ var close=e.target===pressedOn && e.target===releasedOn && OVERLAY_CLOSE[e.target.id]; if(close) close(); });
     document.addEventListener("keydown", function(e){ if(e.key==="Escape" && document.getElementById("sheet").classList.contains("show")) closeSheet(); });
 
     /* GAME FOCUS LOCK (Hector GOLD 2026-11-21) — the one shared Dawn component (DawnFocusLock v1).
