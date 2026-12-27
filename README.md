@@ -1,20 +1,22 @@
 # Gods' Gambit
 
-**JadeFall series (玉降系列)** — Gods' Gambit is one entry in the JadeFall series (series name first, game name after: `JadeFall 系列 — 天弈 Gods' Gambit`). Shared canon, core monsters/elements, art bible and pixel-fx live at series level, not in this repo.
+**[繁體中文](README.md) | [English](README.en.md)**
 
-Live site files for https://godsgambit.dawnstudio.app/ — this repo is the deploy source.
+**JadeFall series（玉降系列）**：Gods' Gambit 是 JadeFall 系列其中一作（系列名在前，遊戲名在後：`JadeFall 系列 — 天弈 Gods' Gambit`）。共用的 canon、核心怪物／元素、美術聖經及 pixel-fx 均存於系列層級，不在本 repo。
 
-**Pipeline (since 2026-11-30, G1):** Cloudflare Pages is git-connected to this repo; every push to `main` auto-deploys. To ship a new build: export the artifact, write the files into the local dist mirror, then push with
+https://godsgambit.dawnstudio.app/ 的線上網站檔案；本 repo 是部署來源。
+
+**Pipeline（自 2026-11-30 起，G1）：** Cloudflare Pages 以 git 連接本 repo；每次 push 到 `main` 都會自動部署。要推出新 build：匯出 artifact，把檔案寫入本機 dist 鏡像，然後以此指令 push：
 
     ~/workspace/venvs/deploy/bin/python ~/workspace/game-sites/gh-push-dist.py godsgambit <dist-dir> "<message>"
 
-Do NOT direct-upload this project (pages-deploy-dir.py is rejected on git-connected projects).
-Baseline commit = byte-identical snapshot of the live site on 2026-11-30.
+切勿直接上載此項目（以 git 連接的項目會拒絕 pages-deploy-dir.py）。
+基準 commit = 2026-11-30 線上網站逐 byte 相同的快照。
 
-**Tests (GAME FOCUS LOCK + difficulty doctrine, 2026-12-07):** `cd tests && npm install && npm test` (local copy) or `npm run test:live` (live site). Pins: lock toggle present + icon swaps; locked board never scrolls/shifts and nothing covers it mid-round; stage start locks; 地獄 changes enemy HP/ATK/MOV and stage rest. The lock is the shared Dawn component `DawnFocusLock v1` (`https://dawnstudio.app/lib/dawn-focus-lock/v1/`), loaded by URL only (no vendored copy; if it fails to load, the corner shows a red "!" that reloads).
+**測試（GAME FOCUS LOCK + 難度準則，2026-12-07）：** `cd tests && npm install && npm test`（本機副本）或 `npm run test:live`（線上網站）。固定項目：鎖定開關存在，且圖示會切換；鎖定後的棋盤永不捲動／移位，回合中途沒有任何東西遮蓋它；關卡開始即鎖定；「地獄」會改變敵方 HP/ATK/MOV 及關卡休息。此鎖是 Dawn 共用元件 `DawnFocusLock v1`（`https://dawnstudio.app/lib/dawn-focus-lock/v1/`），只以 URL 載入（沒有 vendored 副本；若載入失敗，角落會顯示紅色「!」，按下即重新載入）。
 
-**Icon law (Hector, conv-1771, 2026-12-25):** a play surface shows signs and numbers only. Every sign comes from the shared Dawn Glyph Lib (`G(id, size, word)` in index.html; an id the lib cannot draw falls back to its word). The words are the `aria-label` and the detail sheets: tap the unit card in the dock, or the info button. Kept on purpose: the game's name on the title, the S/A/B/C grade on the win card.
-- Layout: HUD bar 56px (shorter and the shared settings lib grows it after load, which moves the board), board, dock 72px. A portrait screen shows the 8x6 board turned a quarter, own side at the bottom; the rules keep their own x,y, and only `col()` / `row()` / `cellAt()` know the turn.
-- Tests: `npm run test:icon-law` (320x640, zh + en, title to lose card), part of `npm test`. The fleet lint is `node ~/agent-board/tools/design-lint/lint.js games --only godsgambit` (T33-T35, live site).
+**圖示法則（Hector，conv-1771，2026-12-25）：** 遊玩畫面只顯示符號與數字。每個符號都來自共用的 Dawn Glyph Lib（index.html 內的 `G(id, size, word)`；lib 無法繪製的 id 會退回顯示其文字）。文字放在 `aria-label` 及詳情面板：點按 dock 內的單位卡，或資訊按鈕。刻意保留：標題畫面的遊戲名稱、勝利卡上的 S/A/B/C 評級。
+- 版面：HUD 列 56px（若再矮，共用設定 lib 會在載入後把它撐高，令棋盤移位）、棋盤、dock 72px。直向螢幕把 8x6 棋盤轉四分之一圈顯示，己方在下；規則保留自己的 x,y，只有 `col()` / `row()` / `cellAt()` 知道棋盤已轉向。
+- 測試：`npm run test:icon-law`（320x640，zh + en，由標題畫面到落敗卡），屬 `npm test` 一部分。fleet lint 為 `node ~/agent-board/tools/design-lint/lint.js games --only godsgambit`（T33-T35，線上網站）。
 
-**Popups (Hector, conv-679):** a popup closes on a press that starts and ends outside it. One handler in index.html does it for all overlays: `OVERLAY_CLOSE` maps an overlay id to the function its close button uses, so a new popup needs one entry there. An overlay the player must answer (title, win / lose card) carries `data-must-answer="<reason>"` instead. Test: `npm run test:popup` (320x640, touch + mouse), part of `npm test`; fleet lint rule T41 (`node ~/agent-board/tools/design-lint/lint.js check <repo>`).
+**彈出視窗（Hector，conv-679）：** 在彈出視窗以外按下並在以外放開，即會關閉它。index.html 內由一個 handler 負責所有 overlay：`OVERLAY_CLOSE` 把 overlay id 對應到其關閉按鈕所用的函式，因此新的彈出視窗只需在該處加一項。玩家必須回應的 overlay（標題、勝利／落敗卡）則改為帶有 `data-must-answer="<reason>"`。測試：`npm run test:popup`（320x640，觸控 + 滑鼠），屬 `npm test` 一部分；fleet lint 規則 T41（`node ~/agent-board/tools/design-lint/lint.js check <repo>`）。
