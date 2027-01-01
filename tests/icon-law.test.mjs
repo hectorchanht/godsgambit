@@ -59,6 +59,7 @@ async function surfaces(lang) {
   await page.tap("#btnSheetX");
   // burning, rooted, on a forest tile, next to the enemy: every mark at once
   await page.evaluate(() => { const S = TIANYI.S, a = S.units[1], b = S.units[3]; a.x = 5; a.y = 3; b.burn = 3; b.root = true; render(); });
+  await page.evaluate(() => localStorage.setItem("tianyi-past-map1", "1"));   // the forecast starts after map 1 (first-map.test.mjs)
   await page.tap('.tile[data-x="6"][data-y="3"]'); await page.waitForTimeout(100);
   const fc = await page.evaluate(() => ({ shown: document.getElementById("btnCard").innerText.replace(/\s/g, ""), dmg: TIANYI.S.forecast.hit.dmg, hp: TIANYI.S.forecast.def.hp }));
   check(fc.shown.includes(`${fc.hp}→${fc.hp - fc.dmg}`), `${lang} forecast shows the HP before and after (${fc.shown})`);

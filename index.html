@@ -15,7 +15,7 @@
     <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Serif+TC:wght@600;900&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Sans+KR:wght@400;700&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet" />
     <script src="https://dawnstudio.app/lib/dawn-focus-lock/v1/dawn-focus-lock.js"></script>
     <!-- every sign on a game surface comes from the shared Dawn Glyph Lib (icon law, conv-1771): never draw one here -->
-    <script src="https://dawnstudio.app/lib/dawn-glyph/v1/dawn-glyph.js?v=1.10.0"></script>
+    <script src="https://dawnstudio.app/lib/dawn-glyph/v1/dawn-glyph.js?v=1.15.0"></script>
     <style>
       :root{
         --bg:#e9e4d8; --panel:#f7f3ea; --ink:#23201a; --ink2:#5c564a;
@@ -288,7 +288,7 @@
       wheelTitle:"五行相剋 ・ 反應表", cycle:"剋制環：火→金→木→土→水→火", strongX:"強克", weakX:"被剋",
       react1:"反應① 引燃：火攻木 → 目標下回合", react2:"反應② 纏繞：木攻土 → 目標下回合", burnW:"燃燒", mov0:"移動",
       terrW:"地形：林 受擊傷害 −2；石／水 不可進入",
-      howTitle:"點玩（一眼版）", howBody:"① 撳我方棋子：藍格 = 移動範圍，紅格 = 而家打得到嘅敵人。② 撳藍格行過去；撳紅格敵人，棋盤下面先出傷害預覽，撳雙劍掣先扣血。③ 全員行動完，撳下面綠色掣交俾敵方。撳敵人可以睇佢嘅範圍同目標；有紅色準星 = 佢下回合打得到人。撳棋盤下面嘅數字可以睇詳情。勝：殲滅全敵。敗：全員倒下。過關只回復少量 HP，其餘帶入下一關。",
+      howTitle:"點玩（一眼版）", howBody:"① 撳我方棋子：藍格 = 移動範圍，紅格 = 而家打得到嘅敵人。② 撳藍格行過去；撳紅格敵人就出手；過咗第一關之後，棋盤下面會先出傷害預覽，撳雙劍掣先扣血。③ 全員行動完，撳下面綠色掣交俾敵方。撳敵人可以睇佢嘅範圍同目標；有紅色準星 = 佢下回合打得到人。撳棋盤下面嘅數字可以睇詳情。勝：殲滅全敵。敗：全員倒下。過關只回復少量 HP，其餘帶入下一關。",
       logTitle:"戰報",
       winT:"第 {a} 關 — 勝", allWin:"三關全破", allWinSub:"天岩戶開，玉藻前退。三關共用回合",
       startBtn:"開始弈局", selStage:"揀關卡（由呢關開局）",
@@ -326,7 +326,7 @@
       wheelTitle:"Element wheel & reactions", cycle:"Cycle: Fire → Metal → Wood → Earth → Water → Fire", strongX:"Strong", weakX:"Weak",
       react1:"Reaction 1 Ignite: Fire hits Wood → target next turn", react2:"Reaction 2 Entangle: Wood hits Earth → target next turn", burnW:"Burn", mov0:"MOV",
       terrW:"Terrain: Forest −2 damage taken; Rock / Water cannot be entered",
-      howTitle:"How to play (at a glance)", howBody:"1) Tap your unit: blue tiles = where it can move, red tiles = enemies it can hit from here. 2) Tap a blue tile to walk there. Tap a red enemy to see the damage forecast under the board; nothing is lost until you tap the crossed swords. 3) When everyone has acted, tap the green button to hand over to the enemy. Tap an enemy to see its range and target; a red crosshair means it can hit someone next turn. Tap the numbers under the board for details. Win: wipe out all enemies. Lose: whole squad down. Clearing a stage restores only a little HP; the rest carries over.",
+      howTitle:"How to play (at a glance)", howBody:"1) Tap your unit: blue tiles = where it can move, red tiles = enemies it can hit from here. 2) Tap a blue tile to walk there. Tap a red enemy to strike. Once stage 1 is cleared, the damage forecast shows under the board first; nothing is lost until you tap the crossed swords. 3) When everyone has acted, tap the green button to hand over to the enemy. Tap an enemy to see its range and target; a red crosshair means it can hit someone next turn. Tap the numbers under the board for details. Win: wipe out all enemies. Lose: whole squad down. Clearing a stage restores only a little HP; the rest carries over.",
       logTitle:"Battle log",
       winT:"Stage {a} — Clear", allWin:"All 3 stages clear", allWinSub:"The rock cave opens, Tamamo retreats. Total turns:",
       startBtn:"Start the game", selStage:"Pick a stage (start there)",
@@ -364,7 +364,7 @@
       wheelTitle:"五行相克 ・ 反応表", cycle:"相克環：火→金→木→土→水→火", strongX:"強克", weakX:"被克",
       react1:"反応① 引燃：火が木を攻める → 対象は次ターン", react2:"反応② 纏繞：木が土を攻める → 対象は次ターン", burnW:"燃焼", mov0:"移動",
       terrW:"地形：林は被ダメージ −2。石／水には入れない",
-      howTitle:"遊び方（一目版）", howBody:"① 自軍をタップ：青マス = 移動範囲、赤マス = 今届く敵。② 青マスをタップで移動。赤マスの敵をタップすると盤の下にダメージ予告が出て、交差した剣を押すまで減らない。③ 全員行動したら緑のボタンで敵の番へ。敵をタップすると範囲と狙いが見える。赤い照準 = 次ターン誰かに届く。盤の下の数字をタップで詳細。勝ち：敵全滅。負け：全員戦闘不能。関を抜けても少ししか回復せず、HPは次関へ持ち越し。",
+      howTitle:"遊び方（一目版）", howBody:"① 自軍をタップ：青マス = 移動範囲、赤マス = 今届く敵。② 青マスをタップで移動。赤マスの敵をタップで攻撃。第一関を抜けた後は、盤の下に先にダメージ予告が出て、交差した剣を押すまで減らない。③ 全員行動したら緑のボタンで敵の番へ。敵をタップすると範囲と狙いが見える。赤い照準 = 次ターン誰かに届く。盤の下の数字をタップで詳細。勝ち：敵全滅。負け：全員戦闘不能。関を抜けても少ししか回復せず、HPは次関へ持ち越し。",
       logTitle:"戦闘ログ",
       winT:"第 {a} 関 — 勝利", allWin:"三関全破", allWinSub:"天岩戸が開き、玉藻前は退いた。総ターン",
       startBtn:"対局開始", selStage:"関を選ぶ（そこから開始）",
@@ -402,7 +402,7 @@
       wheelTitle:"오행 상극 · 반응표", cycle:"상극 고리: 화→금→목→토→수→화", strongX:"강함", weakX:"약함",
       react1:"반응 1 점화: 화가 목을 공격 → 대상 다음 턴", react2:"반응 2 휘감기: 목이 토를 공격 → 대상 다음 턴", burnW:"연소", mov0:"이동",
       terrW:"지형: 숲은 받는 피해 −2. 바위/물은 진입 불가",
-      howTitle:"플레이 방법 (한눈에)", howBody:"1) 아군을 탭: 파란 칸 = 이동 범위, 빨간 칸 = 지금 닿는 적. 2) 파란 칸을 탭하면 걸어간다. 빨간 칸의 적을 탭하면 보드 아래에 피해 미리보기가 나오고, 교차한 검을 눌러야 체력이 닳는다. 3) 전원 행동 후 초록 버튼으로 적에게 차례를 넘긴다. 적을 탭하면 범위와 표적이 보인다. 빨간 조준 표시 = 다음 턴에 닿는다. 보드 아래 숫자를 탭하면 자세히 볼 수 있다. 승리: 적 전멸. 패배: 전원 쓰러짐. 관문을 넘어도 조금만 회복되고 HP는 이어진다.",
+      howTitle:"플레이 방법 (한눈에)", howBody:"1) 아군을 탭: 파란 칸 = 이동 범위, 빨간 칸 = 지금 닿는 적. 2) 파란 칸을 탭하면 걸어간다. 빨간 칸의 적을 탭하면 공격한다. 첫 관문을 넘은 뒤에는 보드 아래에 피해 미리보기가 먼저 나오고, 교차한 검을 눌러야 체력이 닳는다. 3) 전원 행동 후 초록 버튼으로 적에게 차례를 넘긴다. 적을 탭하면 범위와 표적이 보인다. 빨간 조준 표시 = 다음 턴에 닿는다. 보드 아래 숫자를 탭하면 자세히 볼 수 있다. 승리: 적 전멸. 패배: 전원 쓰러짐. 관문을 넘어도 조금만 회복되고 HP는 이어진다.",
       logTitle:"전투 기록",
       winT:"{a}관문 — 승리", allWin:"3관문 전부 돌파", allWinSub:"천암호가 열리고 타마모는 물러났다. 총 턴",
       startBtn:"대국 시작", selStage:"관문 선택 (거기서 시작)",
@@ -913,6 +913,7 @@
       if(LOCK) LOCK.roundEnd();
       var aliveN=allies().length;
       var finalStage=S.mapIdx>=2;
+      try{ localStorage.setItem(PAST_MAP1, "1"); }catch(e){}
       var turnsUsed= finalStage? (S.totalTurns+1) : S.turn;
       var par= finalStage? 25 : PAR_TURNS[S.mapIdx];
       var grade=gradeFor(aliveN, turnsUsed, par);
@@ -1166,6 +1167,9 @@
     }
 
     /* ================= INPUT ================= */
+    /* a new player learns pick → walk → strike first: one tap is the blow. Reading the forecast is the lesson of map 2. */
+    var PAST_MAP1="tianyi-past-map1";
+    function firstMap(){ if(S.mapIdx!==0) return false; try{ return !localStorage.getItem(PAST_MAP1); }catch(e){ return true; } }
     function onTile(e){
       if(S.busy || S.phase!=="player") return;
       var x=+e.currentTarget.getAttribute("data-x"), y=+e.currentTarget.getAttribute("data-y");
@@ -1174,6 +1178,7 @@
       var sel=S.selected? S.units.filter(function(z){return z.id===S.selected;})[0] : null;
       if(sel && !sel.hasActed){
         if(u && u.side==="foe" && dist(sel,u)<=sel.rng){
+          if(firstMap()){ S.foePeek=null; doAttack(sel, u); return; }
           S.forecast={att:sel, def:u, hit:computeHit(sel,u)}; S.foePeek=null; render(); return;
         }
         if(!u && !sel.hasMoved){

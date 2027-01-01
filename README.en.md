@@ -20,3 +20,5 @@ Baseline commit = byte-identical snapshot of the live site on 2026-11-30.
 - Tests: `npm run test:icon-law` (320x640, zh + en, title to lose card), part of `npm test`. The fleet lint is `node ~/agent-board/tools/design-lint/lint.js games --only godsgambit` (T33-T35, live site).
 
 **Popups (Hector, conv-679):** a popup closes on a press that starts and ends outside it. One handler in index.html does it for all overlays: `OVERLAY_CLOSE` maps an overlay id to the function its close button uses, so a new popup needs one entry there. An overlay the player must answer (title, win / lose card) carries `data-must-answer="<reason>"` instead. Test: `npm run test:popup` (320x640, touch + mouse), part of `npm test`; fleet lint rule T41 (`node ~/agent-board/tools/design-lint/lint.js check <repo>`).
+
+**The forecast starts with map 2 (Supercell gate, 2027-01-01):** on the first map a new player strikes with one tap on a red tile (`firstMap()`). Clearing it once stores `tianyi-past-map1`; from then on every map, map 1 included, shows the forecast before the blow. Pinned by `tests/first-map.test.mjs`.
