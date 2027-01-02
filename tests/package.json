@@ -3,8 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node indexing.test.mjs && node favicon.test.mjs && node focus-lock-difficulty.test.mjs && node icon-law.test.mjs && node popup.test.mjs && node first-map.test.mjs && node save-pack.test.mjs",
-    "test:live": "node focus-lock-difficulty.test.mjs --live && node icon-law.test.mjs https://godsgambit.dawnstudio.app/ && node popup.test.mjs https://godsgambit.dawnstudio.app/ && node first-map.test.mjs https://godsgambit.dawnstudio.app/ && node save-pack.test.mjs https://godsgambit.dawnstudio.app/",
+    "test": "node indexing.test.mjs && node favicon.test.mjs && node focus-lock-difficulty.test.mjs && node icon-law.test.mjs && node popup.test.mjs && node first-map.test.mjs && node terrain.test.mjs && node save-pack.test.mjs",
+    "test:live": "node focus-lock-difficulty.test.mjs --live && node icon-law.test.mjs https://godsgambit.dawnstudio.app/ && node popup.test.mjs https://godsgambit.dawnstudio.app/ && node first-map.test.mjs https://godsgambit.dawnstudio.app/ && node terrain.test.mjs https://godsgambit.dawnstudio.app/ && node save-pack.test.mjs https://godsgambit.dawnstudio.app/",
+    "test:terrain": "node terrain.test.mjs",
     "test:icon-law": "node icon-law.test.mjs",
     "test:first-map": "node first-map.test.mjs",
     "test:popup": "node popup.test.mjs",
