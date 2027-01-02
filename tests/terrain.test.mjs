@@ -2,17 +2,13 @@
 //   node terrain.test.mjs [url] [--file other.html]
 // Fails if broken: the number flips the fleet meaning; a map letter has no ground; a tile is not painted in the lib's colour;
 // the forest does not take its number off a blow; the words on tap differ from the lib; no lib = no name or no cover.
-import path from "node:path";
 import { chromium } from "playwright";
-const i = process.argv.indexOf("--file"), file = path.resolve(i > 0 ? process.argv[i + 1] : new URL("../index.html", import.meta.url).pathname);
-const url = process.argv.slice(2).find((a) => a.startsWith("http")) || "http://godsgambit.test/";
+import { phone, url } from "./page.mjs";
 let bad = 0;
 const check = (ok, name, got) => { console.log(`${ok ? "ok  " : "FAIL"} ${name}${ok ? "" : " — " + JSON.stringify(got)}`); if (!ok) bad++; };
 const browser = await chromium.launch({ channel: "chrome" });
 const look = async (lang, noLib) => {
-  const ctx = await browser.newContext({ viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true });
-  await ctx.route(/cloudflareinsights|posthog|fonts\./, (r) => r.abort());
-  await ctx.route("http://godsgambit.test/**", (r) => new URL(r.request().url()).pathname === "/" ? r.fulfill({ path: file, contentType: "text/html" }) : r.fulfill({ status: 404 }));
+  const ctx = await phone(browser, 320, 640);
   if (noLib) await ctx.route("**/dawn-map.js*", (r) => r.abort());
   const page = await ctx.newPage(), errs = []; page.on("pageerror", (e) => errs.push(String(e)));
   await page.addInitScript((l) => localStorage.setItem("tianyi-lang", l), lang);

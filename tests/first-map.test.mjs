@@ -4,18 +4,14 @@
 //   (a) on a new player's first map a tap on a red enemy does not strike at once, or a forecast asks to be read;
 //   (b) on map 2, or on map 1 once it has been cleared, a tap strikes without the forecast, or HP goes before the confirm;
 //   (c) winning map 1 does not bring the forecast.
-import path from "node:path";
 import { chromium } from "playwright";
+import { phone, url } from "./page.mjs";
 
-const i = process.argv.indexOf("--file"), file = path.resolve(i > 0 ? process.argv[i + 1] : new URL("../index.html", import.meta.url).pathname);
-const url = process.argv.slice(2).find((a) => a.startsWith("http")) || "http://godsgambit.test/";
 let bad = 0;
 const check = (name, ok, got) => { console.log(`${ok ? "ok  " : "FAIL"} ${name}${ok ? "" : " — " + JSON.stringify(got)}`); if (!ok) bad++; };
 const browser = await chromium.launch();
 try {
-  const ctx = await browser.newContext({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true });
-  await ctx.route(/cloudflareinsights|posthog|fonts\./, (r) => r.abort());
-  await ctx.route("http://godsgambit.test/**", (r) => new URL(r.request().url()).pathname === "/" ? r.fulfill({ path: file, contentType: "text/html" }) : r.fulfill({ status: 404 }));
+  const ctx = await phone(browser, 360, 740);
   const page = await ctx.newPage(), errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.goto(url); await page.waitForFunction(() => window.TIANYI && window.DawnGlyph);
