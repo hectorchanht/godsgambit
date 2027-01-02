@@ -15,7 +15,9 @@
     <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Serif+TC:wght@600;900&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Sans+KR:wght@400;700&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet" />
     <script src="https://dawnstudio.app/lib/dawn-focus-lock/v1/dawn-focus-lock.js"></script>
     <!-- every sign on a game surface comes from the shared Dawn Glyph Lib (icon law, conv-1771): never draw one here -->
-    <script src="https://dawnstudio.app/lib/dawn-glyph/v1/dawn-glyph.js?v=1.15.0"></script>
+    <script src="https://dawnstudio.app/lib/dawn-glyph/v1/dawn-glyph.js?v=1.16.0"></script>
+    <!-- what a ground means, its name and its colours come from the shared Dawn Map Lib: this game keeps only its number -->
+    <script src="https://dawnstudio.app/lib/dawn-map/v1/dawn-map.js?v=1.1.0"></script>
     <style>
       :root{
         --bg:#e9e4d8; --panel:#f7f3ea; --ink:#23201a; --ink2:#5c564a;
@@ -66,8 +68,8 @@
       @keyframes shk{0%{transform:translate(0,0)}25%{transform:translate(-4px,2px)}50%{transform:translate(4px,-2px)}75%{transform:translate(-3px,-1px)}100%{transform:translate(0,0)}}
       .tile{position:relative; background:var(--tile); background-clip:padding-box; border-radius:8px; border:1.5px solid var(--board); display:flex; align-items:center; justify-content:center; padding:0; min-width:0; min-height:0; width:100%; height:100%; color:#fff;}
       .tile.alt{background-color:var(--tile2);}
-      .tile.forest{background-color:#2c4a34;} .tile.rock{background-color:#2a2c28;} .tile.water{background-color:#1f4259;}
-      .tile .terr{color:#6fa07a; display:block;} .tile.rock .terr{color:#8b857a; --glyph-ink:#2a2c28;} .tile.water .terr{color:#6aa5c7;}
+      .tile.forest{background-color:var(--g-forest,#2c4a34);} .tile.rock{background-color:var(--g-rock,#2a2c28);} .tile.water{background-color:var(--g-water,#1f4259);}
+      .tile .terr{color:var(--i-forest,#6fa07a); display:block;} .tile.rock .terr{color:var(--i-rock,#8b857a); --glyph-ink:#2a2c28;} .tile.water .terr{color:var(--i-water,#6aa5c7);}
       .tile.held .terr{position:absolute; top:1px; left:50%; transform:translateX(-50%);}
       .tile.move{box-shadow:inset 0 0 0 3px #7cc0ea; background-color:#345a78; cursor:pointer;}
       .tile.atk{box-shadow:inset 0 0 0 3px #ff7a68; background-color:#5a2a26; cursor:pointer;}
@@ -444,7 +446,12 @@
     var UNIT_SIGN={tokiren:"hero-tokiren", seifuu:"hero-seifuu", retsuyo:"hero-retsuyo", banseki:"hero-banseki",
       oni:"oni", kappa:"kappa", bakeneko:"neko", tengu:"tengu", ishioni:"ishioni", tamamo:"tamamo"};
     var EL_SIGN={"金":"elem-metal","木":"elem-wood","水":"elem-water","火":"elem-fire","土":"elem-earth"};
-    var TERR={"T":["terrain-forest","forest"], "#":["terrain-rock","rock"], "~":["terrain-water","water"]};
+    var TERR={"T":"forest", "#":"rock", "~":"water"}; // map letter -> Dawn Map Lib ground
+    var TERRAIN_TUNING={ forest:{ damageTakenAdd:-2 } }; // this game's number; the lib holds the meaning (checkTuning)
+    if(window.DawnMap) Object.keys(TERR).forEach(function(c){
+      var id=TERR[c], T=DawnMap.TERRAIN[id], st=document.documentElement.style;
+      st.setProperty("--g-"+id, T.palette[0]); st.setProperty("--i-"+id, T.ink||T.palette[1]);
+    });
     function face(u, size){ return G(UNIT_SIGN[u.nkey], size||24, uname(u)); }
     function setSign(id, html, words){ var e=document.getElementById(id); e.innerHTML=html; e.setAttribute("aria-label", words); }
     function stars(n, size){ var o=""; while(n--) o+=G("star", size||16, "*"); return "<span class='stars' style='display:inline-flex'>"+o+"</span>"; }
@@ -536,7 +543,7 @@
     function computeHit(att,def){
       var mult=elMult(att.el,def.el);
       var raw=Math.floor(att.atk*mult);
-      var terr=terrainAt(S.mapIdx,def.x,def.y)==="T"?2:0;
+      var terr=terrainAt(S.mapIdx,def.x,def.y)==="T"? -TERRAIN_TUNING.forest.damageTakenAdd : 0;
       var dmg=Math.max(1, raw-terr);
       return {dmg:dmg, mult:mult, terr:terr, reaction:reactionOf(att.el,def.el),
               relKey: mult>1?"strong":(mult<1?"weak":"even")};
@@ -1027,7 +1034,7 @@
         if(sel && sel.x===x && sel.y===y) cls+=" sel";
         if(peek && peekReach[k] && !mv[k]) cls+=" threat";
         var inner="";
-        if(TERR[tc]){ inner="<span class='terr'>"+G(TERR[tc][0], u?14:26, terrWord(tc))+"</span>"; say.push(terrWord(tc)); }
+        if(TERR[tc]){ inner="<span class='terr'>"+G("terrain-"+TERR[tc], u?14:26, terrWord(tc))+"</span>"; say.push(terrWord(tc)); }
         if(u){
           var intent=(u.side==="foe" && S.phase==="player")? foeIntent(u) : null, aims=intent && intent.canHit;
           inner+=token(u, (aims? "<span class='mk intent'>"+G("aim",13,t("intentHit"))+"</span>":"")+
@@ -1044,7 +1051,8 @@
       renderDock(sel, peek);
       renderLogLine();
     }
-    function terrWord(tc){ return tc==="T"? t("forest") : window.DawnGlyph? DawnGlyph.name(TERR[tc][0], LANG) : tc; }
+    function terrWord(tc){ return window.DawnMap? DawnMap.name(TERR[tc], LANG) : tc==="T"? t("forest") : tc; }
+    function terrDetail(tc){ return window.DawnMap? DawnMap.detail(TERR[tc], TERRAIN_TUNING, LANG) : terrWord(tc)+(tc==="T"? " −2 · "+t("resist") : ""); }
 
     /* ================= DOCK (signs + numbers under the board) ================= */
     function stats(u){
@@ -1073,7 +1081,7 @@
           "<span class='st'>"+ic("heart",f.def.hp+"→"+Math.max(0,f.def.hp-hit.dmg),t("hp"),17,"hurt")+
           ic(hit.mult>1?"crit":hit.mult<1?"aegis":"act-fight","×"+hit.mult,t(hit.relKey))+
           (kill? ic("hp-ko","",t("canKill"),17,"good"):"")+
-          (hit.terr? ic("terrain-forest","−"+hit.terr,t("forest")):"")+
+          (hit.terr? ic("terrain-forest","−"+hit.terr,terrWord("T")):"")+
           (hit.reaction&&!kill? ic(hit.reaction.key==="reactBurn"?"elem-fire":"rooted", hit.reaction.key==="reactBurn"?"3":"", t(hit.reaction.key)):"")+
           (counter? ic("counter","−"+counter.dmg,t("counter")):"")+"</span></button>"+
           dockBtn("btnCancelFc","sq",G("close",22,t("cancel")),t("cancel"))+dockBtn("btnConfirm","sq danger",G("act-fight",28,t("confirm")),t("confirm"));
@@ -1137,7 +1145,7 @@
       var f=S.forecast; if(!f) return;
       var h=f.hit, c=counterOf(f), rows=[[G("act-fight",20),t("dmg")+" <b class='num'>"+h.dmg+"</b>"],
         [elChip(f.att.el),elName(f.att.el)+" → "+elName(f.def.el)+"：<b>"+t(h.relKey)+" ×"+h.mult+"</b>"]];
-      if(h.terr) rows.push([G("terrain-forest",20),t("forest")+" −"+h.terr]);
+      if(h.terr) rows.push([G("terrain-forest",20),terrDetail("T")]);
       if(h.reaction) rows.push([G(h.reaction.key==="reactBurn"?"elem-fire":"rooted",20),t(h.reaction.key)+"："+t(h.reaction.descKey)]);
       if(f.def.hp-h.dmg<=0) rows.push([G("hp-ko",20),t("canKill")]);
       rows.push([G("counter",20), c? t("counter")+" <b class='num'>"+c.dmg+"</b>（"+t(c.relKey)+"）" : t("noCounter")]);
@@ -1157,7 +1165,7 @@
     function sheetInfo(){
       openSheet("<h2>"+t("howTitle")+"</h2><p>"+t("howBody")+"</p>"+
       "<h3>"+t("signs")+"</h3>"+legend([[G("heart",20),t("hp")],[G("act-fight",20),t("atk")],[G("boot",20),t("mov")],[G("distance",20),t("rng")],[G("time",20),t("turn")],
-        [G("aim",20),t("intentHit")],[G("counter",20),t("counter")],[G("hp-ko",20),t("canKill")],[G("pause",20),t("wait")],[G("skip",20),t("endTurn")],[G("terrain-forest",20),t("forest")+" −2 · "+t("resist")]])+
+        [G("aim",20),t("intentHit")],[G("counter",20),t("counter")],[G("hp-ko",20),t("canKill")],[G("pause",20),t("wait")],[G("skip",20),t("endTurn")],[G("terrain-forest",20),terrDetail("T")]])+
       "<h3>"+t("wheelTitle")+"</h3>"+wheelSvg()+"<p>"+t("cycle")+"</p>"+
       legend([[G("crit",20),t("strongX")+" ×1.5"],[G("aegis",20),t("weakX")+" ×0.7"],[G("elem-fire",20),t("react1")+" "+t("burnW")+" 3"],[G("rooted",20),t("react2")+" "+t("mov0")+" 0"]])+
       "<p>"+t("terrW")+"</p>"+
@@ -1254,7 +1262,7 @@
       document.querySelector(".topbar").appendChild(lockErr);
       console.error("godsgambit: shared Dawn Focus Lock did not load");
     }
-    window.TIANYI={ S:S, MAPS:MAPS, DIFFS:DIFFS, foeStats:foeStats, lock:function(){ return LOCK; } };
+    window.TIANYI={ S:S, MAPS:MAPS, TERR:TERR, TERRAIN_TUNING:TERRAIN_TUNING, DIFFS:DIFFS, foeStats:foeStats, lock:function(){ return LOCK; } };
 
     loadMap(0, squadHP);
     </script>

@@ -16,6 +16,7 @@ https://godsgambit.dawnstudio.app/ 的線上網站檔案；本 repo 是部署來
 **測試（GAME FOCUS LOCK + 難度準則，2026-12-07）：** `cd tests && npm install && npm test`（本機副本）或 `npm run test:live`（線上網站）。固定項目：鎖定開關存在，且圖示會切換；鎖定後的棋盤永不捲動／移位，回合中途沒有任何東西遮蓋它；關卡開始即鎖定；「地獄」會改變敵方 HP/ATK/MOV 及關卡休息。此鎖是 Dawn 共用元件 `DawnFocusLock v1`（`https://dawnstudio.app/lib/dawn-focus-lock/v1/`），只以 URL 載入（沒有 vendored 副本；若載入失敗，角落會顯示紅色「!」，按下即重新載入）。
 
 **圖示法則（Hector，conv-1771，2026-12-25）：** 遊玩畫面只顯示符號與數字。每個符號都來自共用的 Dawn Glyph Lib（index.html 內的 `G(id, size, word)`；lib 無法繪製的 id 會退回顯示其文字）。文字放在 `aria-label` 及詳情面板：點按 dock 內的單位卡，或資訊按鈕。刻意保留：標題畫面的遊戲名稱、勝利卡上的 S/A/B/C 評級。
+- 地形：名稱、顏色及含義來自共用的 Dawn Map Lib（`https://dawnstudio.app/lib/dawn-map/v1/dawn-map.js`）；本遊戲只保留自己的數字 `TERRAIN_TUNING`（森林 −2 傷害），`tests/terrain.test.mjs` 以 `checkTuning` 核對。
 - 版面：HUD 列 56px（若再矮，共用設定 lib 會在載入後把它撐高，令棋盤移位）、棋盤、dock 72px。直向螢幕把 8x6 棋盤轉四分之一圈顯示，己方在下；規則保留自己的 x,y，只有 `col()` / `row()` / `cellAt()` 知道棋盤已轉向。
 - 測試：`npm run test:icon-law`（320x640，zh + en，由標題畫面到落敗卡），屬 `npm test` 一部分。fleet lint 為 `node ~/agent-board/tools/design-lint/lint.js games --only godsgambit`（T33-T35，線上網站）。
 
