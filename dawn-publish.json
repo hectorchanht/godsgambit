@@ -1,8 +1,6 @@
 {
   "host": "godsgambit.dawnstudio.app",
   "functions": [],
-  "private": [
-    "platform-stores.json"
-  ],
+  "private": [],
   "public": {}
 }
