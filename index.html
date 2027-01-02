@@ -16,6 +16,9 @@
     <script src="https://dawnstudio.app/lib/dawn-focus-lock/v1/dawn-focus-lock.js"></script>
     <!-- every sign on a game surface comes from the shared Dawn Glyph Lib (icon law, conv-1771): never draw one here -->
     <script src="https://dawnstudio.app/lib/dawn-glyph/v1/dawn-glyph.js?v=1.15.0"></script>
+    <!-- shared device save and starter pack card -->
+    <script src="https://dawnstudio.app/lib/dawn-save/v1/dawn-save.js"></script>
+    <script src="https://dawnstudio.app/lib/dawn-pack/v1/dawn-pack.js"></script>
     <style>
       :root{
         --bg:#e9e4d8; --panel:#f7f3ea; --ink:#23201a; --ink2:#5c564a;
@@ -75,6 +78,8 @@
       .tile.threat{box-shadow:inset 0 0 0 2px #ff7a68aa;}
       /* unit token + animation states */
       .unit{position:relative; width:84%; height:88%; max-height:84px; border-radius:9px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; color:#fff; border:2px solid #00000055; box-shadow:0 2px 3px #00000066; pointer-events:none; will-change:transform,filter;}
+      /* starter pack look: own pieces get a gold rim on dark lacquer */
+      .firstpiece .unit:not(.foe){border-color:#e8c46a; box-shadow:inset 0 0 0 2px #17150f, 0 2px 3px #00000066;}
       .unit .face{display:block; width:min(58%,44px); aspect-ratio:1; color:#fbf3df; --glyph-ink:#1c211c; --glyph-accent:#fffdf4;}
       .unit .face .dg{width:100%; height:100%;}
       .unit .uhp{position:relative; width:86%; height:15px; background:#0a0d0bcc; border-radius:5px; overflow:hidden; display:flex; align-items:center; justify-content:center; font-size:13px; line-height:15px;}
@@ -250,6 +255,8 @@
       <div class="dock" id="panel"></div>
       <div class="sr" id="lastlog" aria-live="polite"></div>
     </div>
+
+    <div id="dawnPack"></div>
 
     <div class="overlay titleOv show" id="titleScreen" data-must-answer="start screen: no game runs behind it until a stage starts"><div class="titleCard">
       <img class="titleMark" src="/icon-192.png" width="112" height="112" alt="" />
@@ -494,6 +501,24 @@
 
     /* ================= STATE ================= */
     var S={ diff:DIFFS[PENDING_DIFF], mapIdx:0, turn:1, phase:"player", busy:false, units:[], selected:null, forecast:null, foePeek:null, mapStartHP:{}, totalTurns:0, logEvents:[] };
+    /* Rewind tickets and the piece look come from the starter pack (shared Dawn Save). The battle itself is not saved. */
+    var SAVE=window.DawnSave? DawnSave.open({key:"godsgambit.save", version:1, defaults:{pack:false, tickets:0}, onStatus:function(st){
+      if(st!=="unsaved") setTimeout(function(){ openSheet("<p>"+DawnSave.TEXT[st][LANG]+"</p>"); },0); }}) : null;
+    function dressPieces(){ document.body.classList.toggle("firstpiece", !!SAVE && SAVE.data().pack); }
+    dressPieces();
+    var REWIND={ zh:"復盤：返到今回合開始，計多一回合。復盤券剩 {n}", en:"Rewind to the start of this turn. It counts as one more turn. Tickets left: {n}", ja:"このターンの最初に戻る。1ターン多く数える。復盤券 残り{n}", ko:"이번 턴 시작으로 되돌리기. 한 턴 더 센다. 복기권 {n}장" };
+    var TURN_START=null;   // the units as they stood when the player's turn began
+    function keepTurn(){ TURN_START=JSON.stringify(S.units); }
+    function canRewind(){ return !!SAVE && SAVE.data().tickets>0 && !!TURN_START && JSON.stringify(S.units)!==TURN_START; }
+    function rewind(){
+      if(S.busy || !canRewind()) return;
+      SAVE.update(function(d){ d.tickets--; });
+      hideOverlay(); document.getElementById("wrap").classList.remove("phase-foe");
+      S.units=JSON.parse(TURN_START); S.phase="player"; S.turn++; S.totalTurns++; S.selected=S.forecast=S.foePeek=S.acting=null;
+      beep(440,0.12,"triangle",0.05); render(); hudCue("turnPill"); if(LOCK) LOCK.roundStart();
+    }
+    function rewindWords(){ return REWIND[LANG].replace("{n}", SAVE.data().tickets); }
+    function rewindSign(){ return G("undo",22,rewindWords())+"<span class='num'>"+SAVE.data().tickets+"</span>"; }
     var squadHP={}; SQUAD_DEF.forEach(function(d){ squadHP[d.key]=d.hp; });
 
     function terrainAt(m,x,y){ return MAPS[m].terrain[y].charAt(x); }
@@ -519,6 +544,7 @@
           x:f.x, y:f.y, hasMoved:false, hasActed:false, burn:0, root:false, boss:!!f.boss});
       });
       S.mapStartHP={}; allies().forEach(function(u){ S.mapStartHP[u.key]=u.hp; });
+      keepTurn();
       log(idx===0?"start0":"startN", {a:idx+1, mi:idx});
       render();
       boardIntro();
@@ -868,6 +894,7 @@
         u.hasMoved=false; u.hasActed=false;
         if(u.burn>0 && u.hp>0){ u.hp=Math.max(0,u.hp-u.burn); log("burn",{nK:u.nkey, x:u.burn}); u.burn=0; if(u.hp<=0) log("down",{nK:u.nkey}); }
       });
+      if(allies().length) keepTurn();
       render(); hudCue("phasePill"); checkEnd();
     }
 
@@ -948,6 +975,7 @@
       document.getElementById("ocard").setAttribute("aria-label", t("loseT"));
       showOverlay("<span class='bigsign bad'>"+G("hp-ko",72,t("loseT"))+"</span>"+
         "<div class='btnrow'><button class='btn sq' type='button' aria-label='"+t("detail")+"' onclick='sheetLose()'>"+G("info",24,t("detail"))+"</button>"+
+        (canRewind()? "<button class='btn' id='btnRewindLose' type='button' aria-label='"+esc(rewindWords())+"' onclick='rewind()'>"+rewindSign()+"</button>" : "")+
         "<button class='btn danger' type='button' aria-label='"+t("retryBtn")+"' onclick='retryMap()'>"+G("retry",24,t("retryBtn"))+again+(S.mapIdx+1)+"</span></button>"+
         (S.mapIdx? "<button class='btn' type='button' aria-label='"+t("restartBtn")+"' onclick='restartCampaign()'>"+G("undo",24,t("restartBtn"))+again+"1</span></button>" : "")+"</div>");
     }
@@ -1099,9 +1127,10 @@
         onClick("btnCard", function(){ sheetUnit(sel); });
         return;
       }
-      p.innerHTML=dockBtn("btnInfo","sq",G("info",24,t("info")),t("info"))+dockBtn("btnEnd","primary",G("skip",24,t("endTurn"))+G("foe",24,""),t("endTurn"));
+      p.innerHTML=dockBtn("btnInfo","sq",G("info",24,t("info")),t("info"))+(canRewind()? dockBtn("btnRewind","sq",rewindSign(),rewindWords()):"")+dockBtn("btnEnd","primary",G("skip",24,t("endTurn"))+G("foe",24,""),t("endTurn"));
       onClick("btnEnd", startEnemyPhase);
       onClick("btnInfo", sheetInfo);
+      onClick("btnRewind", rewind);
     }
     function maybeAutoEnd(){ if(allies().every(function(u){return u.hasActed;})){ setTimeout(function(){ if(S.phase==="player" && !S.busy) startEnemyPhase(); }, 500); } }
 
@@ -1254,6 +1283,17 @@
       document.querySelector(".topbar").appendChild(lockErr);
       console.error("godsgambit: shared Dawn Focus Lock did not load");
     }
+    if(window.DawnPack && SAVE) DawnPack.mount({ host:"#dawnPack", langKey:"tianyi-lang",
+      items:[
+        { glyph:"undo", n:3, name:{ zh:"復盤券", en:"Rewind tickets", ja:"復盤券", ko:"복기권" } },
+        { glyph:"team", n:1, name:{ zh:"天弈初子（我方金邊棋子）", en:"First Piece (gold-rimmed squad)", ja:"天弈の初子（自軍の金縁駒）", ko:"천의의 첫 수 (금테 아군 말)" } }
+      ],
+      value:{ zh:"復盤券：返到今回合開始，計多一回合。重試本關照樣免費，攻擊同體力不變。", en:"A ticket returns you to the start of the turn and counts as one more turn. Retrying a stage stays free. Attack and HP do not change.", ja:"復盤券はターンの最初に戻り、1ターン多く数えます。関の再挑戦は無料のまま。攻撃と体力は変わりません。", ko:"복기권은 턴 시작으로 되돌리고 한 턴 더 셉니다. 관문 재도전은 그대로 무료입니다. 공격과 체력은 변하지 않습니다." },
+      ready:function(){ try{ return !!localStorage.getItem(PAST_MAP1); }catch(e){ return false; } },
+      owned:function(){ return SAVE.data().pack; },
+      grant:function(items){
+        if(!SAVE.update(function(d){ d.pack=true; d.tickets+=items[0].n; })){ SAVE.update(function(d){ d.pack=false; d.tickets-=items[0].n; }); return; }   // not kept = not given
+        dressPieces(); if(!S.busy) renderDock(null, null); } });
     window.TIANYI={ S:S, MAPS:MAPS, DIFFS:DIFFS, foeStats:foeStats, lock:function(){ return LOCK; } };
 
     loadMap(0, squadHP);
@@ -1330,7 +1370,7 @@ setTimeout(mount,600);setTimeout(mount,1800);
 
 <!-- DAWN GAME SETTINGS (遊戲畫面第一法): language, sound, redeem code / tester unlock live behind one ⚙ — shared lib https://dawnstudio.app/lib/dawn-game-settings/v1/, config only here -->
 <script src="https://dawnstudio.app/lib/dawn-game-settings/v1/dawn-game-settings.js"></script>
-<script>if(window.DawnGameSettings)DawnGameSettings.mount({"langKey":"tianyi-lang","reserve":["#hud"],"sections":[{"key":"lang","sel":".langbar"}]});</script>
+<script>if(window.DawnGameSettings)DawnGameSettings.mount({"langKey":"tianyi-lang","reserve":["#hud"],"sections":[{"key":"lang","sel":".langbar"},{"key":"other","sel":"#dawnPack","label":window.DawnPack&&DawnPack.TITLE}]});</script>
 <!-- /DAWN GAME SETTINGS -->
 <!-- Dawn Analytics: the shared fleet module, inlined byte for byte (github.com/hectorchanht/dawn-analytics, v1.5.0). Anonymous, no cookies, Do-Not-Track stops it. -->
 <script>

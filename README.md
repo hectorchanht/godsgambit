@@ -22,3 +22,5 @@ https://godsgambit.dawnstudio.app/ 的線上網站檔案；本 repo 是部署來
 **彈出視窗（Hector，conv-679）：** 在彈出視窗以外按下並在以外放開，即會關閉它。index.html 內由一個 handler 負責所有 overlay：`OVERLAY_CLOSE` 把 overlay id 對應到其關閉按鈕所用的函式，因此新的彈出視窗只需在該處加一項。玩家必須回應的 overlay（標題、勝利／落敗卡）則改為帶有 `data-must-answer="<reason>"`。測試：`npm run test:popup`（320x640，觸控 + 滑鼠），屬 `npm test` 一部分；fleet lint 規則 T41（`node ~/agent-board/tools/design-lint/lint.js check <repo>`）。
 
 **攻擊預覽由第二關開始（Supercell gate，2027-01-01）：** 新玩家第一關撳紅格即出手（`firstMap()`）；首次通過第一關後寫入 `tianyi-past-map1`，此後各關（包括重玩第一關）先出預覽再確認。`tests/first-map.test.mjs` 守住。
+
+**新手禮包：** 復盤券 ×3 及「天弈初子」外觀，清過第一關後於 ⚙ 出現，存於 `godsgambit.save`（共用 Dawn Save）。復盤券返到今回合開始，計多一回合，故不能換取更佳評級。戰鬥進度本身不存檔。測試：`tests/save-pack.test.mjs`。
